@@ -1,0 +1,4 @@
+node_modules/
+.env
+firmware/esp32_c3_vitals/secrets.h
+*.log

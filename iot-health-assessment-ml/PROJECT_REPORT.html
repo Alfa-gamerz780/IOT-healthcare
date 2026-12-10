@@ -1,0 +1,1509 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Project Report - AI-Powered IoT Healthcare Monitoring and Triage System</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 18mm 20mm 18mm;
+      @bottom-center {
+        content: "AI-Powered IoT Healthcare Monitoring & Preliminary Assessment System  |  Page " counter(page);
+        font-family: "Segoe UI", Arial, sans-serif;
+        font-size: 9pt;
+        color: #64748b;
+      }
+    }
+    @page :first {
+      @bottom-center { content: none; }
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", Calibri, Arial, sans-serif;
+      font-size: 11pt;
+      line-height: 1.6;
+      color: #1e293b;
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+    }
+    .page-break {
+      page-break-before: always;
+      break-before: page;
+    }
+    .cover {
+      min-height: 248mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16mm 10mm;
+      border: 2px solid #0ea5e9;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #f8fafc 0%, #ffffff 35%, #f0f9ff 100%);
+    }
+    .cover-top { text-align: center; padding-top: 12mm; }
+    .cover-tag {
+      display: inline-block;
+      padding: 5px 16px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-weight: 700;
+      font-size: 9.5pt;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .cover h1 {
+      font-size: 24pt;
+      line-height: 1.25;
+      color: #0f172a;
+      margin: 8px 0 14px 0;
+    }
+    .cover-sub {
+      font-size: 12pt;
+      color: #334155;
+      max-width: 152mm;
+      margin: 0 auto 18px auto;
+    }
+    .cover-divider {
+      width: 70mm;
+      height: 4px;
+      background: #0ea5e9;
+      margin: 14px auto 22px auto;
+      border-radius: 2px;
+    }
+    .cover-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 10mm 4mm;
+    }
+    .cover-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #0ea5e9;
+      border-radius: 6px;
+      padding: 12px 14px;
+      text-align: left;
+    }
+    .cover-box strong {
+      display: block;
+      font-size: 9.5pt;
+      color: #0369a1;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .cover-box span { font-size: 10pt; color: #1e293b; }
+    .cover-bottom {
+      text-align: center;
+      border-top: 1px solid #cbd5e1;
+      padding-top: 14px;
+      font-size: 10pt;
+      color: #475569;
+    }
+    h1.chapter-title {
+      font-size: 17.5pt;
+      color: #0f172a;
+      border-bottom: 2.5px solid #0ea5e9;
+      padding-bottom: 6px;
+      margin: 0 0 14px 0;
+    }
+    .chapter-label {
+      display: block;
+      font-size: 9.5pt;
+      color: #0284c7;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 2px;
+    }
+    h2 {
+      font-size: 13.2pt;
+      color: #0f172a;
+      margin: 18px 0 8px 0;
+      border-left: 3.5px solid #0ea5e9;
+      padding-left: 9px;
+      break-after: avoid;
+    }
+    h3 {
+      font-size: 11.4pt;
+      color: #1e3a8a;
+      margin: 14px 0 6px 0;
+      break-after: avoid;
+    }
+    p { margin: 0 0 10px 0; text-align: justify; }
+    ul, ol { margin: 4px 0 12px 0; padding-left: 22px; }
+    li { margin-bottom: 5px; }
+    .callout {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-left: 4px solid #0284c7;
+      border-radius: 6px;
+      padding: 11px 14px;
+      margin: 12px 0 14px 0;
+      break-inside: avoid;
+    }
+    .callout-warn {
+      background: #fef2f2;
+      border-color: #fecaca;
+      border-left-color: #dc2626;
+    }
+    .callout-ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      border-left-color: #16a34a;
+    }
+    .callout-title {
+      font-weight: 700;
+      font-size: 10.2pt;
+      margin-bottom: 5px;
+      color: #0f172a;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px 0;
+      font-size: 9.7pt;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #f1f5f9; color: #0f172a; font-weight: 700; }
+    tr { break-inside: avoid; }
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 9.2pt;
+      background: #f1f5f9;
+      padding: 1px 4px;
+      border-radius: 3px;
+      color: #0f172a;
+    }
+    pre {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 8.7pt;
+      line-height: 1.44;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 10px 12px;
+      white-space: pre-wrap;
+      margin: 8px 0 14px 0;
+      break-inside: avoid;
+    }
+    .figure {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 12px;
+      margin: 12px 0 14px 0;
+      background: #ffffff;
+      text-align: center;
+      break-inside: avoid;
+    }
+    .figure-caption {
+      font-size: 9.3pt;
+      color: #475569;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+    .toc-row {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dotted #cbd5e1;
+      padding: 4px 0;
+      font-size: 10.2pt;
+    }
+    .toc-major { font-weight: 700; color: #0f172a; margin-top: 7px; }
+    .toc-sub { padding-left: 18px; color: #334155; font-size: 9.6pt; }
+    .metric-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 12px 0 16px 0;
+      break-inside: avoid;
+    }
+    .metric-card {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 10px;
+      text-align: center;
+    }
+    .metric-num { font-size: 15pt; font-weight: 700; color: #0284c7; }
+    .metric-lbl { font-size: 8.8pt; color: #475569; }
+  </style>
+</head>
+<body>
+
+<!-- ==================== COVER PAGE ==================== -->
+<div class="cover">
+  <div class="cover-top">
+    <div class="cover-tag">Comprehensive Engineering Project Report</div>
+    <h1>AI-Powered IoT Healthcare Monitoring &amp; Preliminary Health Assessment System</h1>
+    <p class="cover-sub">
+      An end-to-end connected healthcare platform combining an ESP32-C3 Super Mini sensor node
+      (MAX30100 &amp; DS18B20), a Node.js + MongoDB Atlas cloud backend, and a safety-first Machine Learning
+      preliminary triage engine with a live web monitoring dashboard.
+    </p>
+    <div class="cover-divider"></div>
+  </div>
+
+  <div class="cover-grid">
+    <div class="cover-box">
+      <strong>Hardware &amp; Firmware Layer</strong>
+      <span>ESP32-C3 Super Mini, MAX30100 (Heart Rate &amp; SpO2 via I2C), DS18B20 (Temperature via 1-Wire)</span>
+    </div>
+    <div class="cover-box">
+      <strong>Backend &amp; Cloud Database</strong>
+      <span>Node.js v24, Express 4.21, Mongoose 8.9, MongoDB Atlas, x-api-key Protected REST APIs</span>
+    </div>
+    <div class="cover-box">
+      <strong>Machine Learning Engine</strong>
+      <span>Python 3.14, scikit-learn (Random Forest &amp; OneVsRest), Sensor Reliability &amp; Clinical Rules</span>
+    </div>
+    <div class="cover-box">
+      <strong>Integration &amp; Dashboard</strong>
+      <span>Persistent NDJSON Node-to-Python Bridge &amp; Real-Time Browser Health Monitor</span>
+    </div>
+  </div>
+
+  <div class="cover-bottom">
+    <p style="text-align:center; margin-bottom:5px;"><strong>Project Repositories:</strong> <code>iot-healthcare</code> (Hardware, Backend &amp; UI) &amp; <code>iot-health-assessment-ml</code> (ML Triage Engine)</p>
+    <p style="text-align:center; margin-bottom:5px;"><strong>Document Date:</strong> December 2026</p>
+    <p style="text-align:center; font-size:9pt; color:#64748b; margin-bottom:0;">
+      Medical Disclaimer: This system provides preliminary AI-assisted sensor monitoring and health triage. It is not a medical diagnosis or prescription tool.
+    </p>
+  </div>
+</div>
+
+<!-- ==================== ABSTRACT & EXECUTIVE SUMMARY ==================== -->
+<div class="page-break"></div>
+<h1 class="chapter-title"><span class="chapter-label">Front Matter</span>Abstract &amp; Executive Summary</h1>
+
+<h2>Abstract</h2>
+<p>
+  Keeping track of vital signs such as heart rate, blood oxygen saturation (SpO2), and body temperature outside a hospital can help people notice health problems early. Although low-cost Internet of Things (IoT) sensors make it possible to build portable vital-sign monitors, raw numbers alone are rarely enough for an ordinary person at home. Two major issues often limit home IoT health monitors. First, sensor measurements frequently suffer from real-world errors: moving a finger on an optical pulse sensor, having cold hands, or holding a temperature probe loosely on the wrist can produce misleading numbers. Second, raw figures like "93% SpO2" or "112 BPM" do not tell a patient whether they are simply recovering from exercise, need to re-measure carefully, should book a clinic visit, or need emergency help immediately.
+</p>
+<p>
+  This project solves both problems by uniting physical IoT sensing, cloud web APIs, and safety-first Machine Learning inside one connected platform. At the edge, an <strong>ESP32-C3 Super Mini</strong> microcontroller reads optical heart rate and SpO2 signals from a <strong>MAX30100</strong> sensor and temperature readings from a <strong>DS18B20</strong> digital probe over a smooth, non-blocking 30-second measurement cycle. After filtering out invalid values and averaging at least 5 valid samples per parameter, the microcontroller uploads the summary JSON over Wi-Fi to a <strong>Node.js + Express + MongoDB Atlas</strong> backend.
+</p>
+<p>
+  To turn stored readings into meaningful guidance, the Node.js backend connects directly to a Python Machine Learning package (<code>iot-health-assessment-ml</code>) through a persistent Newline-Delimited JSON (NDJSON) bridge. Before running any prediction, the engine grades each sensor reading as <em>reliable</em>, <em>uncertain</em>, or <em>invalid</em>. It then calculates age-adjusted heart rate deviations, oxygen deficits, placement-aware temperature estimates, and symptom indicators, passing them to a trained <strong>Random Forest</strong> risk classifier (<strong>98.65% test macro F1</strong> and <strong>100% emergency recall</strong>) and a multi-label health concern classifier (<strong>0.9996 micro F1</strong>). Finally, strict medical safety overrides enforce immediate emergency guidance when red-flag symptoms or critically low oxygen levels appear, delivering a clear, easy-to-read report on the live web dashboard.
+</p>
+
+<h2>Executive Summary of Key Metrics &amp; Outcomes</h2>
+<div class="metric-row">
+  <div class="metric-card">
+    <div class="metric-num">30s</div>
+    <div class="metric-lbl">Averaged Sampling Cycle on ESP32-C3</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-num">98.65%</div>
+    <div class="metric-lbl">Random Forest Test Macro-F1</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-num">100%</div>
+    <div class="metric-lbl">Emergency &amp; High-Concern Recall</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-num">0 / 400</div>
+    <div class="metric-lbl">Safety Failures in Random Fuzz Test</div>
+  </div>
+</div>
+
+<h3>What Makes This System Practical and Safe</h3>
+<ul>
+  <li><strong>Clean Hardware Separation:</strong> Wi-Fi HTTP requests only happen during a 2-second pause after the 30-second measurement window finishes, so network delays never disturb delicate MAX30100 pulse wave timing.</li>
+  <li><strong>Automatic Sensor Fault Protection:</strong> Disconnected probes (<code>-127 °C</code>), DS18B20 power-on reset spikes (<code>85.0 °C</code>), missing finger contact (<code>fingerDetected: false</code>), and physically impossible values are flagged and never treated as healthy normal readings.</li>
+  <li><strong>Fast In-Memory AI Inference:</strong> Keeping one Python ML worker running via <code>mlBridge.js</code> avoids reloading scikit-learn on every web request and pre-warms the model during server startup.</li>
+  <li><strong>Conservative Clinical Guardrails:</strong> Emergency symptoms (severe chest pain, severe breathing difficulty, fainting, confusion, blue/grey lips) immediately escalate to <code>EMERGENCY</code> (advising calling <code>112</code> in India) even when sensor vitals look normal.</li>
+  <li><strong>Thorough Verification:</strong> Verified across 9 Python ML unit tests, 200 randomized payload stress tests (400 evaluations), and 5 Node.js + live ML integration tests with zero failures.</li>
+</ul>
+
+<!-- ==================== TABLE OF CONTENTS ==================== -->
+<div class="page-break"></div>
+<h1 class="chapter-title"><span class="chapter-label">Navigation</span>Table of Contents, Figures &amp; Tables</h1>
+
+<h2>Table of Contents</h2>
+<div class="toc-row toc-major"><span>Front Matter — Abstract, Executive Summary &amp; Contents</span><span>Section 0</span></div>
+<div class="toc-row toc-major"><span>Chapter 1 — Introduction, Problem Statement &amp; Objectives</span><span>Chapter 1</span></div>
+<div class="toc-row toc-sub"><span>1.1 Motivation • 1.2 Why Raw Sensors Fail • 1.3 Real-World Scenarios • 1.4 Objectives &amp; Safety Scope</span><span></span></div>
+<div class="toc-row toc-major"><span>Chapter 2 — System Architecture &amp; End-to-End Workflow</span><span>Chapter 2</span></div>
+<div class="toc-row toc-sub"><span>2.1 Four-Tier Architecture • 2.2 Life of a Single Reading • 2.3 Tech Stack • 2.4 Folder Structure</span><span></span></div>
+<div class="toc-row toc-major"><span>Chapter 3 — Hardware Design &amp; Sensor Working Principles</span><span>Chapter 3</span></div>
+<div class="toc-row toc-sub"><span>3.1 ESP32-C3 Super Mini • 3.2 MAX30100 Optical PPG • 3.3 DS18B20 1-Wire • 3.4 Wiring &amp; BOM</span><span></span></div>
+<div class="toc-row toc-major"><span>Chapter 4 — Embedded Firmware Engineering</span><span>Chapter 4</span></div>
+<div class="toc-row toc-sub"><span>4.1 State Machine • 4.2 30s Averaging • 4.3 Fault Filtering • 4.4 Serial Logs, Wi-Fi &amp; secrets.h</span><span></span></div>
+<div class="toc-row toc-major"><span>Chapter 5 — Backend Server, Database &amp; Complete REST API Reference</span><span>Chapter 5</span></div>
+<div class="toc-row toc-sub"><span>5.1 Express &amp; MongoDB • 5.2 Reading Schema • 5.3 Alert Rules • 5.4 Request/Response Examples</span><span></span></div>
+<div class="toc-row toc-major"><span>Chapter 6 — Node-to-Python ML Bridge Integration</span><span>Chapter 6</span></div>
+<div class="toc-row toc-sub"><span>6.1 Persistent NDJSON Design • 6.2 buildMLPayload Mapping • 6.3 Warmup, Timeouts &amp; Recovery</span><span></span></div>
+<div class="toc-row toc-major"><span>Chapter 7 — Sensor Reliability &amp; Clinical Feature Engineering</span><span>Chapter 7</span></div>
+<div class="toc-row toc-sub"><span>7.1 Reliability Grading • 7.2 Worked Examples • 7.3 Age HR Table • 7.4 Engineered Feature Dictionary</span><span></span></div>
+<div class="toc-row toc-major"><span>Chapter 8 — Machine Learning Pipeline, Synthetic Data &amp; Benchmarks</span><span>Chapter 8</span></div>
+<div class="toc-row toc-sub"><span>8.1 10 Archetypes • 8.2 Model Comparison • 8.3 Confusion Matrix • 8.4 Seven Health Concerns</span><span></span></div>
+<div class="toc-row toc-major"><span>Chapter 9 — Safety Guardrails, Conversational Interview &amp; Dashboard UI</span><span>Chapter 9</span></div>
+<div class="toc-row toc-sub"><span>9.1 Override Hierarchy • 9.2 8-Turn Interview Walkthrough • 9.3 Output Schema • 9.4 Dashboard Guide</span><span></span></div>
+<div class="toc-row toc-major"><span>Chapter 10 — Testing, Fuzzing, Deployment Guide &amp; Future Work</span><span>Chapter 10</span></div>
+<div class="toc-row toc-sub"><span>10.1 Test Results • 10.2 Setup &amp; Troubleshooting • 10.3 Conclusion &amp; Future Scope</span><span></span></div>
+<div class="toc-row toc-major"><span>Appendix A — Easy Glossary of Technical &amp; Medical Terms</span><span>Appendix A</span></div>
+<div class="toc-row toc-major"><span>Appendix B — Real Sample Assessment Outputs (Walkthroughs)</span><span>Appendix B</span></div>
+
+<h2>List of Figures</h2>
+<ul>
+  <li><strong>Figure 2.1:</strong> End-to-End Four-Layer System Architecture Diagram</li>
+  <li><strong>Figure 3.1:</strong> ESP32-C3 Super Mini Hardware Wiring &amp; Bus Connections</li>
+  <li><strong>Figure 4.1:</strong> Firmware 30-Second Non-Blocking Measurement State Machine</li>
+  <li><strong>Figure 6.1:</strong> Persistent Node.js to Python ML Bridge Communication Sequence</li>
+  <li><strong>Figure 7.1:</strong> Sensor Reliability Decision Flow (Reliable vs. Uncertain vs. Invalid)</li>
+  <li><strong>Figure 9.1:</strong> Safety-First Assessment &amp; Hybrid ML Decision Pipeline</li>
+</ul>
+
+<h2>List of Tables</h2>
+<ul>
+  <li><strong>Table 2.1:</strong> Complete Technology Stack &amp; Versions</li>
+  <li><strong>Table 2.2:</strong> Complete Project Directory &amp; File Responsibilities</li>
+  <li><strong>Table 3.1:</strong> Microcontroller Pinout &amp; Bus Configuration</li>
+  <li><strong>Table 3.2:</strong> Hardware Bill of Materials (BOM)</li>
+  <li><strong>Table 4.1:</strong> Firmware Validation Bounds &amp; Timing Constants</li>
+  <li><strong>Table 5.1:</strong> MongoDB <code>Reading</code> Document Schema Fields</li>
+  <li><strong>Table 5.2:</strong> Backend Threshold Alert Limits &amp; Trigger Conditions</li>
+  <li><strong>Table 5.3:</strong> Complete REST API Endpoints Reference</li>
+  <li><strong>Table 6.1:</strong> Field Translation Mapping in <code>buildMLPayload()</code></li>
+  <li><strong>Table 7.1:</strong> Age-Adjusted Normal Resting Heart Rate Ranges</li>
+  <li><strong>Table 7.2:</strong> Complete Engineered Feature Dictionary</li>
+  <li><strong>Table 8.1:</strong> Synthetic Dataset 10 Clinical Archetypes (3,600 Consultations)</li>
+  <li><strong>Table 8.2:</strong> Risk Classification Benchmark Comparison (3 Candidate Models)</li>
+  <li><strong>Table 8.3:</strong> Random Forest Per-Class Test Metrics &amp; Confusion Matrix</li>
+  <li><strong>Table 8.4:</strong> Seven Preliminary Health Concern Categories</li>
+  <li><strong>Table 10.1:</strong> Summary of All Executed Verification Suites</li>
+</ul>
+
+<!-- ==================== CHAPTER 1 ==================== -->
+<div class="page-break"></div>
+<h1 class="chapter-title"><span class="chapter-label">Chapter 1</span>Introduction, Problem Statement &amp; Objectives</h1>
+
+<h2>1.1 Background and Motivation</h2>
+<p>
+  Every human body constantly gives off signals about how well its heart, lungs, and immune system are working. Three of the easiest and most informative vital signs to check outside a hospital are <strong>Heart Rate</strong> (how many times your heart beats per minute), <strong>Blood Oxygen Saturation or SpO2</strong> (what percentage of your red blood cells are carrying oxygen), and <strong>Body Temperature</strong>. Doctors use these numbers every day as a first check when someone feels unwell.
+</p>
+<p>
+  Thanks to modern microcontrollers and tiny biomedical chips, students and engineers can now build a pocket-sized health monitor at a fraction of the cost of commercial hospital equipment. When paired with Wi-Fi and cloud databases, such a device can record readings automatically and display them on a web page anywhere on a local network or over the internet.
+</p>
+<p>
+  Yet there is a huge gap between <em>measuring three numbers</em> and <em>helping a user understand what to do next</em>. Most hobby IoT health monitors stop as soon as they print numbers on a screen. If a number looks slightly high or low, the user is left guessing: Is the sensor broken? Did I move my finger? Should I drink water and rest, or should I go to an emergency room right away?
+</p>
+
+<h2>1.2 Problem Statement: Why Raw IoT Readings Are Not Enough</h2>
+<p>
+  To build a truly helpful home or clinic monitoring system, four common problems must be solved together:
+</p>
+<ol>
+  <li><strong>Sensor Artifacts and Placement Errors:</strong> Optical fingertip sensors (like the MAX30100) rely on tiny changes in reflected red and infrared light. If the user's hand is cold, if they wiggle their finger, or if they lift their finger halfway through a reading, the sensor can output false low SpO2 or erratic heart rates. Similarly, a waterproof DS18B20 temperature probe strapped to a wrist naturally reads roughly <code>1.0 °C</code> cooler than core body temperature, while a loose probe sitting in room air reads room temperature (e.g., <code>26 °C</code>).</li>
+  <li><strong>Fixed Thresholds Miss Age and Activity Context:</strong> A simple alarm rule like "warn if BPM &gt; 100" triggers constantly on a healthy 5-year-old child (whose normal resting heart rate can reach <code>140 BPM</code>) or on a healthy adult who just finished jogging (<code>124 BPM</code>).</li>
+  <li><strong>Vital Signs Alone Can Miss Emergencies:</strong> A patient experiencing severe chest pain, fainting, or confusion may temporarily have normal heart rate and oxygen numbers on a finger sensor. A pure sensor-threshold system would wrongly say "Normal Vitals," creating dangerous delay.</li>
+  <li><strong>Disconnected Software Layers:</strong> Many projects keep firmware, web backends, and Python Machine Learning notebooks in separate silos with no automated live connection between them.</li>
+</ol>
+
+<h2>1.3 Three Real-World Scenarios Showing Why Hybrid AI Helps</h2>
+<div class="callout">
+  <div class="callout-title">Scenario A: The Cold-Hand / Moving-Finger Reading</div>
+  Suppose a user has cold hands and shifts their finger on the MAX30100, producing <code>SpO2 = 91%</code>. A basic monitor immediately flashes a scary red oxygen alarm. Our system checks <code>cold_hands</code>, <code>motion_detected</code>, and prior readings, marks SpO2 as <code>uncertain</code>, and asks the user to warm their hand and recheck while sitting still—preventing panic while still staying cautious.
+</div>
+<div class="callout callout-warn">
+  <div class="callout-title">Scenario B: Normal Vitals During a Red-Flag Emergency</div>
+  Suppose a 54-year-old user records <code>78 BPM</code>, <code>98% SpO2</code>, and <code>36.7 °C</code>, but reports <strong>severe chest pain</strong>. Even though every sensor reads green, the safety override immediately halts routine interview questions, outputs <code>EMERGENCY</code>, and advises calling <code>112</code> (India) or local emergency services without waiting for more readings.
+</div>
+<div class="callout callout-ok">
+  <div class="callout-title">Scenario C: Post-Exercise Heart Rate</div>
+  Suppose a 24-year-old finishes exercising and measures <code>124 BPM</code> with <code>98.5% SpO2</code>, <code>37.1 °C</code>, no symptoms, and selects <code>is_resting = false</code>. Instead of falsely alarming, the ML model recognizes recent exertion and classifies the state as <code>LOW_CONCERN</code>.
+</div>
+
+<h2>1.4 Project Objectives and Non-Diagnostic Scope</h2>
+<p>
+  The core objectives of this project are:
+</p>
+<ul>
+  <li>Design reliable 30-second averaged firmware for the ESP32-C3 Super Mini with MAX30100 and DS18B20 sensors.</li>
+  <li>Build a MongoDB-backed Express API server that authenticates device uploads, logs threshold alerts, and exposes historical data.</li>
+  <li>Integrate a Python Machine Learning preliminary triage engine directly into the Node.js backend with low-latency persistent communication.</li>
+  <li>Combine ML predictions with deterministic sensor-reliability checks and medical red-flag safety overrides.</li>
+  <li>Present clear, beginner-friendly visual feedback and actionable guidance in a real-time web dashboard.</li>
+</ul>
+<p>
+  <strong>Ethical and Medical Scope:</strong> This system is strictly a <em>preliminary health assessment and monitoring assistant</em>. It never claims to diagnose a disease, never recommends antibiotics or drug dosages, and always includes a clear disclaimer instructing users to consult a qualified doctor.
+</p>
+
+<!-- ==================== CHAPTER 2 ==================== -->
+<div class="page-break"></div>
+<h1 class="chapter-title"><span class="chapter-label">Chapter 2</span>System Architecture &amp; End-to-End Workflow</h1>
+
+<h2>2.1 Four-Tier System Architecture</h2>
+<p>
+  Think of the project as a four-stage relay team where each layer passes clean, verified data to the next layer:
+</p>
+<ol>
+  <li><strong>Edge Sensing Tier (Hardware + C++ Firmware):</strong> Reads raw optical and digital signals, rejects faulty spikes, averages readings over 30 seconds, and sends JSON over Wi-Fi.</li>
+  <li><strong>Cloud API &amp; Storage Tier (Node.js + Express + MongoDB Atlas):</strong> Authenticates devices, checks basic thresholds, saves permanent records, and manages requests from the web browser.</li>
+  <li><strong>AI &amp; Safety Triage Tier (Python + scikit-learn):</strong> Evaluates sensor reliability, creates clinical features, runs Random Forest inference, enforces red-flag overrides, and produces structured guidance.</li>
+  <li><strong>Presentation Tier (Web Dashboard):</strong> Shows live numbers, alert badges, reading history, and an interactive symptom form for users.</li>
+</ol>
+
+<div class="figure">
+  <svg width="100%" height="260" viewBox="0 0 760 260" xmlns="http://www.w3.org/2000/svg" style="font-family: Segoe UI, Arial, sans-serif;">
+    <rect x="8" y="18" width="165" height="220" rx="8" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.5"/>
+    <text x="90" y="40" text-anchor="middle" font-size="11" font-weight="bold" fill="#0369a1">1. Edge Hardware</text>
+    <rect x="20" y="56" width="141" height="44" rx="5" fill="#ffffff" stroke="#94a3b8"/>
+    <text x="90" y="75" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">MAX30100 (I2C)</text>
+    <text x="90" y="90" text-anchor="middle" font-size="9" fill="#475569">HR + SpO2 (GPIO 8/9)</text>
+    <rect x="20" y="112" width="141" height="44" rx="5" fill="#ffffff" stroke="#94a3b8"/>
+    <text x="90" y="131" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">DS18B20 (1-Wire)</text>
+    <text x="90" y="146" text-anchor="middle" font-size="9" fill="#475569">Temp °C (GPIO 4)</text>
+    <rect x="20" y="168" width="141" height="54" rx="5" fill="#e0f2fe" stroke="#0284c7"/>
+    <text x="90" y="188" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">ESP32-C3 Super Mini</text>
+    <text x="90" y="203" text-anchor="middle" font-size="9" fill="#334155">30s Avg + Wi-Fi POST</text>
+
+    <line x1="173" y1="128" x2="205" y2="128" stroke="#0f172a" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="207" y="18" width="185" height="220" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="1.5"/>
+    <text x="299" y="40" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">2. Node.js Backend</text>
+    <rect x="219" y="56" width="161" height="48" rx="5" fill="#ffffff" stroke="#94a3b8"/>
+    <text x="299" y="75" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">Express REST API</text>
+    <text x="299" y="91" text-anchor="middle" font-size="9" fill="#475569">/api/vitals &amp; /api/assessment</text>
+    <rect x="219" y="114" width="161" height="48" rx="5" fill="#ffffff" stroke="#94a3b8"/>
+    <text x="299" y="133" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">alerts.js + mlBridge.js</text>
+    <text x="299" y="149" text-anchor="middle" font-size="9" fill="#475569">Thresholds + NDJSON Bridge</text>
+    <rect x="219" y="172" width="161" height="50" rx="5" fill="#ecfdf5" stroke="#16a34a"/>
+    <text x="299" y="192" text-anchor="middle" font-size="10" font-weight="bold" fill="#166534">MongoDB Atlas</text>
+    <text x="299" y="208" text-anchor="middle" font-size="9" fill="#15803d">Readings + ML Risk Stored</text>
+
+    <line x1="392" y1="95" x2="424" y2="95" stroke="#0f172a" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="424" y1="155" x2="392" y2="155" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow2)"/>
+
+    <rect x="426" y="18" width="175" height="220" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="1.5"/>
+    <text x="513" y="40" text-anchor="middle" font-size="11" font-weight="bold" fill="#854d0e">3. Python ML Engine</text>
+    <rect x="438" y="56" width="151" height="42" rx="5" fill="#ffffff" stroke="#94a3b8"/>
+    <text x="513" y="74" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">bridge.py &amp; reliability.py</text>
+    <text x="513" y="88" text-anchor="middle" font-size="9" fill="#475569">reliable / uncertain / invalid</text>
+    <rect x="438" y="108" width="151" height="50" rx="5" fill="#ffffff" stroke="#94a3b8"/>
+    <text x="513" y="126" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">features.py + Random Forest</text>
+    <text x="513" y="142" text-anchor="middle" font-size="9" fill="#475569">Risk + Multi-Label Concerns</text>
+    <rect x="438" y="168" width="151" height="54" rx="5" fill="#fef2f2" stroke="#dc2626"/>
+    <text x="513" y="188" text-anchor="middle" font-size="10" font-weight="bold" fill="#991b1b">Safety Guardrails</text>
+    <text x="513" y="204" text-anchor="middle" font-size="9" fill="#b91c1c">Red Flags &amp; Minor Rules</text>
+
+    <line x1="392" y1="200" x2="624" y2="200" stroke="#0f172a" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="624" y1="220" x2="392" y2="220" stroke="#0284c7" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrow2)"/>
+
+    <rect x="626" y="48" width="126" height="190" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+    <text x="689" y="72" text-anchor="middle" font-size="11" font-weight="bold" fill="#166534">4. Dashboard</text>
+    <rect x="636" y="88" width="106" height="58" rx="5" fill="#ffffff" stroke="#94a3b8"/>
+    <text x="689" y="108" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">Live Vitals</text>
+    <text x="689" y="124" text-anchor="middle" font-size="9" fill="#475569">3s Auto-Refresh</text>
+    <rect x="636" y="156" width="106" height="66" rx="5" fill="#ffffff" stroke="#94a3b8"/>
+    <text x="689" y="176" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">ML Triage UI</text>
+    <text x="689" y="191" text-anchor="middle" font-size="9" fill="#475569">Symptoms Form +</text>
+    <text x="689" y="204" text-anchor="middle" font-size="9" fill="#475569">Risk &amp; Advice</text>
+
+    <defs>
+      <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#0f172a"/></marker>
+      <marker id="arrow2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#0284c7"/></marker>
+    </defs>
+  </svg>
+  <div class="figure-caption">Figure 2.1: End-to-End Four-Layer System Architecture</div>
+</div>
+
+<h2>2.2 Life of a Single Reading (From Finger to Screen)</h2>
+<ol>
+  <li><strong>Second 0 to 30:</strong> The user rests their finger on the MAX30100 and places the DS18B20 probe on their skin or underarm. Every second, the ESP32-C3 prints live progress over Serial and adds valid samples to its running sums.</li>
+  <li><strong>Second 30 (Upload):</strong> If at least 5 valid samples exist for a parameter, the ESP32-C3 computes the average, builds a compact JSON string, and sends an HTTP <code>POST</code> to <code>/api/vitals</code> with header <code>x-api-key</code>.</li>
+  <li><strong>Backend Validation &amp; Alerting:</strong> Express verifies the API key, normalizes fields, and runs <code>evaluateVitals()</code> to flag immediate threshold breaches such as <code>HIGH_HEART_RATE</code> or <code>LOW_SPO2</code>.</li>
+  <li><strong>Automatic ML Triage:</strong> Express loads up to 4 prior readings for that same device from MongoDB, calls <code>mlBridge.assess()</code>, receives a full preliminary risk report, and saves both the raw reading and the ML assessment into MongoDB Atlas.</li>
+  <li><strong>Live Display &amp; Symptom Refinement:</strong> Within 3 seconds, the browser dashboard refreshes and shows the new vitals, alerts, and ML risk badge. If the user wants a deeper check, they fill in their age, sensor placement, and symptoms and click <strong>"Run ML Assessment on Latest Vitals"</strong>.</li>
+</ol>
+
+<h2>2.3 Complete Technology Stack</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Layer</th>
+      <th>Technology / Library</th>
+      <th>Purpose</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>Microcontroller</td><td>ESP32-C3 Super Mini (Arduino Core)</td><td>Runs 30s sensor sampling &amp; Wi-Fi HTTP uploads.</td></tr>
+    <tr><td>Pulse / Oximeter</td><td>MAX30100 + <code>MAX30100lib</code></td><td>Measures Heart Rate &amp; SpO2 via I2C.</td></tr>
+    <tr><td>Temperature</td><td>DS18B20 + <code>OneWire</code> + <code>DallasTemperature</code></td><td>12-bit asynchronous digital temperature readings.</td></tr>
+    <tr><td>Backend Runtime</td><td>Node.js <code>v24.18.0</code>, Express <code>^4.21.2</code></td><td>REST APIs, static dashboard hosting, middleware.</td></tr>
+    <tr><td>Database</td><td>MongoDB Atlas + Mongoose <code>^8.9.5</code></td><td>Persistent cloud storage &amp; indexed reading queries.</td></tr>
+    <tr><td>ML Runtime</td><td>Python <code>3.14.6</code>, <code>scikit-learn</code>, <code>joblib</code></td><td>Model training, serialization, and fast inference.</td></tr>
+    <tr><td>Data Processing</td><td><code>numpy</code>, <code>pandas</code></td><td>Synthetic dataset generation and feature matrices.</td></tr>
+    <tr><td>Frontend</td><td>HTML5, CSS3, Vanilla JavaScript (Fetch API)</td><td>Zero-build live dashboard with auto-refresh &amp; triage UI.</td></tr>
+  </tbody>
+</table>
+<div class="figure-caption" style="text-align:center; margin-top:-6px; margin-bottom:10px;">Table 2.1: Complete Technology Stack &amp; Versions</div>
+
+<h2>2.4 Project Directory &amp; File Responsibilities</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Folder / File</th>
+      <th>Responsibility in Simple Terms</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td><code>iot-healthcare/firmware/esp32_c3_vitals/esp32_c3_vitals.ino</code></td><td>Main Arduino firmware managing sensors, timing, validation, and Wi-Fi upload.</td></tr>
+    <tr><td><code>iot-healthcare/firmware/esp32_c3_vitals/secrets.example.h</code></td><td>Template where user puts Wi-Fi name, password, server IP, and API key.</td></tr>
+    <tr><td><code>iot-healthcare/backend/src/server.js</code></td><td>Entry point: connects MongoDB, starts HTTP server, warms up Python ML worker.</td></tr>
+    <tr><td><code>iot-healthcare/backend/src/app.js</code></td><td>Creates Express app, configures CORS/JSON/static files, mounts API routes.</td></tr>
+    <tr><td><code>iot-healthcare/backend/src/models/Reading.js</code></td><td>Defines database fields and indexes for readings and ML results.</td></tr>
+    <tr><td><code>iot-healthcare/backend/src/routes/vitals.js</code></td><td>Handles <code>POST /api/vitals</code>, <code>/latest</code>, <code>/history</code>, and <code>/alerts</code>.</td></tr>
+    <tr><td><code>iot-healthcare/backend/src/routes/assessment.js</code></td><td>Handles <code>/api/assessment/health</code>, <code>/latest</code>, and <code>POST /api/assessment</code>.</td></tr>
+    <tr><td><code>iot-healthcare/backend/src/utils/alerts.js</code></td><td>Validates incoming JSON and runs threshold alert checks.</td></tr>
+    <tr><td><code>iot-healthcare/backend/src/utils/mlBridge.js</code></td><td>Manages persistent Python child process and maps DB readings to ML format.</td></tr>
+    <tr><td><code>iot-healthcare/backend/public/index.html</code></td><td>Web dashboard showing vitals, alerts, reading history, and ML triage panel.</td></tr>
+    <tr><td><code>iot-health-assessment-ml/src/iot_health_ml/constants.py</code></td><td>Clinical vocabularies, bounds, age HR ranges, and concern metadata.</td></tr>
+    <tr><td><code>iot-health-assessment-ml/src/iot_health_ml/reliability.py</code></td><td>Grades each sensor as <code>reliable</code>, <code>uncertain</code>, or <code>invalid</code>.</td></tr>
+    <tr><td><code>iot-health-assessment-ml/src/iot_health_ml/features.py</code></td><td>Computes 55 numeric clinical &amp; context features from raw payloads.</td></tr>
+    <tr><td><code>iot-health-assessment-ml/src/iot_health_ml/data_generator.py</code></td><td>Generates 3,600 synthetic consultations across 10 archetypes.</td></tr>
+    <tr><td><code>iot-health-assessment-ml/src/iot_health_ml/train.py</code></td><td>Benchmarks 3 risk models + concern classifier and saves <code>joblib</code> bundle.</td></tr>
+    <tr><td><code>iot-health-assessment-ml/src/iot_health_ml/assessor.py</code></td><td>Combines ML inference with red-flag safety rules &amp; interview questions.</td></tr>
+    <tr><td><code>iot-health-assessment-ml/src/iot_health_ml/bridge.py</code></td><td>Stdin/stdout JSON bridge used by Node.js and CLI tools.</td></tr>
+  </tbody>
+</table>
+<div class="figure-caption" style="text-align:center; margin-top:-6px; margin-bottom:10px;">Table 2.2: Complete Project Directory &amp; File Responsibilities</div>
+
+<!-- ==================== CHAPTER 3 ==================== -->
+<div class="page-break"></div>
+<h1 class="chapter-title"><span class="chapter-label">Chapter 3</span>Hardware Design &amp; Sensor Working Principles</h1>
+
+<h2>3.1 ESP32-C3 Super Mini Microcontroller</h2>
+<p>
+  The <strong>ESP32-C3 Super Mini</strong> is the central hardware controller that collects readings from both medical sensors and sends them over Wi-Fi. It is built around a 32-bit RISC-V single-core processor with integrated 2.4 GHz Wi-Fi and a built-in USB-C port for programming and power. Compared to older Arduino Uno boards, the ESP32-C3 has built-in wireless networking, much larger memory, and native 3.3V logic that matches modern biomedical sensor breakouts directly without voltage-level shifters.
+</p>
+<p>
+  When flashing the board from Arduino IDE, two critical settings must be enabled:
+</p>
+<ul>
+  <li><strong>Board Selection:</strong> <code>ESP32C3 Dev Module</code>.</li>
+  <li><strong>USB CDC On Boot:</strong> <code>Enabled</code> (so <code>Serial.print()</code> output appears cleanly over USB-C at <code>115200</code> baud).</li>
+</ul>
+<p>
+  <strong>Important Pin Caution:</strong> On many ESP32-C3 Super Mini boards, GPIO 8 is also wired to a small onboard LED. Because this project assigns <code>GPIO 8</code> as the I2C SDA data line for the MAX30100, the firmware never toggles GPIO 8 as an indicator LED—avoiding bus corruption. Additionally, if a particular board struggles to hold Wi-Fi due to its tiny ceramic antenna, the firmware includes a documented option (<code>WiFi.setTxPower(WIFI_POWER_8_5dBm)</code>) to stabilize RF association.
+</p>
+
+<h2>3.2 MAX30100 Pulse Oximeter &amp; Heart Rate Sensor</h2>
+<p>
+  The <strong>MAX30100</strong> is an integrated pulse oximetry and heart-rate monitor sensor module. It houses two light-emitting diodes (a <strong>Red LED</strong> and an <strong>Infrared IR LED</strong>), a sensitive photodetector, optimized optics, and low-noise analog signal processing electronics inside a single tiny chip.
+</p>
+<div class="callout">
+  <div class="callout-title">In Simple Words: How Light Measures Heart Rate &amp; Oxygen</div>
+  Place your finger gently over the glowing red sensor window. Every time your heart beats, fresh arterial blood surges into the tiny capillaries of your fingertip and absorbs slightly more light. By watching that rhythmic rise and fall in reflected infrared light, the sensor counts beats per minute (BPM). Meanwhile, blood carrying lots of oxygen absorbs infrared light differently than blood carrying less oxygen. Comparing the ratio of Red light absorption to Infrared light absorption lets the chip estimate your blood oxygen percentage (SpO2).
+</div>
+
+<h3>I2C Communication &amp; LED Current Tuning</h3>
+<p>
+  The ESP32-C3 talks to the MAX30100 over the <strong>I2C (Inter-Integrated Circuit)</strong> two-wire bus at address <code>0x57</code> using <code>GPIO 8</code> (SDA) and <code>GPIO 9</code> (SCL). Inside <code>initMAX30100()</code>:
+</p>
+<ol>
+  <li>First, <code>isMAX30100Present()</code> pings address <code>0x57</code> so a missing or loose sensor fails quickly instead of hanging startup.</li>
+  <li>Next, <code>pox.begin()</code> activates <code>MAX30100_MODE_SPO2_HR</code> (turning on both IR and Red LEDs).</li>
+  <li>The IR LED current is set to <code>27.1 mA</code> (<code>MAX30100_LED_CURR_27_1MA</code>) rather than the default 50 mA, reducing optical saturation and finger warmth.</li>
+  <li>Because <code>MAX30100lib</code> internally switches the I2C bus to 400 kHz, the firmware immediately restores <code>Wire.setClock(100000)</code> (100 kHz) so jumper-wire signals remain clean and error-free.</li>
+</ol>
+
+<h2>3.3 DS18B20 Waterproof Temperature Sensor</h2>
+<p>
+  The <strong>DS18B20</strong> is a factory-calibrated digital temperature sensor sealed inside a stainless-steel waterproof probe. Unlike analog temperature sensors (such as the LM35) whose voltage readings can drift when wire length or power supply voltage fluctuates, the DS18B20 converts temperature to digital bits inside the probe itself and sends exact numbers over a single data wire.
+</p>
+<p>
+  It uses the <strong>1-Wire communication bus</strong> on <code>GPIO 4</code>, requiring a <code>4.7 k&Omega;</code> pull-up resistor between the data line and <code>3.3V</code>. The firmware configures <strong>12-bit resolution</strong>, providing <code>0.0625 °C</code> accuracy. Because a 12-bit conversion takes up to <code>750 ms</code>, the code calls <code>tempSensors.setWaitForConversion(false)</code> so the ESP32-C3 can start a temperature reading and check back later without pausing the MAX30100 pulse sensor.
+</p>
+
+<h2>3.4 Hardware Wiring Diagram &amp; Bill of Materials</h2>
+<div class="figure">
+  <svg width="100%" height="185" viewBox="0 0 720 185" xmlns="http://www.w3.org/2000/svg" style="font-family: Segoe UI, Arial, sans-serif;">
+    <rect x="265" y="25" width="190" height="135" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <text x="360" y="52" text-anchor="middle" font-size="12" font-weight="bold" fill="#f8fafc">ESP32-C3 Super Mini</text>
+    <text x="360" y="70" text-anchor="middle" font-size="9.5" fill="#94a3b8">Wi-Fi 2.4 GHz + USB CDC</text>
+    <text x="278" y="96" font-size="9.5" fill="#38bdf8">GPIO 8 (SDA)</text>
+    <text x="278" y="118" font-size="9.5" fill="#38bdf8">GPIO 9 (SCL)</text>
+    <text x="278" y="142" font-size="9.5" fill="#cbd5e1">3.3V / GND</text>
+    <text x="442" y="102" text-anchor="end" font-size="9.5" fill="#4ade80">GPIO 4 (DATA)</text>
+    <text x="442" y="142" text-anchor="end" font-size="9.5" fill="#cbd5e1">3.3V / GND</text>
+
+    <rect x="20" y="38" width="165" height="110" rx="8" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.5"/>
+    <text x="102" y="60" text-anchor="middle" font-size="11" font-weight="bold" fill="#0369a1">MAX30100 Module</text>
+    <text x="102" y="77" text-anchor="middle" font-size="9" fill="#475569">I2C Addr: 0x57 (100 kHz)</text>
+    <text x="102" y="95" text-anchor="middle" font-size="9" fill="#0f172a">SDA &rarr; GPIO 8</text>
+    <text x="102" y="113" text-anchor="middle" font-size="9" fill="#0f172a">SCL &rarr; GPIO 9</text>
+    <text x="102" y="131" text-anchor="middle" font-size="9" fill="#0f172a">VIN &rarr; 3.3V | GND &rarr; GND</text>
+
+    <line x1="185" y1="92" x2="265" y2="92" stroke="#0284c7" stroke-width="1.8"/>
+    <line x1="185" y1="114" x2="265" y2="114" stroke="#0284c7" stroke-width="1.8"/>
+    <line x1="185" y1="138" x2="265" y2="138" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3,2"/>
+
+    <rect x="535" y="38" width="165" height="110" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+    <text x="617" y="60" text-anchor="middle" font-size="11" font-weight="bold" fill="#166534">DS18B20 Probe</text>
+    <text x="617" y="77" text-anchor="middle" font-size="9" fill="#475569">1-Wire (12-bit, 750ms)</text>
+    <text x="617" y="98" text-anchor="middle" font-size="9" fill="#0f172a">DQ (Yellow) &rarr; GPIO 4</text>
+    <text x="617" y="116" text-anchor="middle" font-size="9" fill="#0f172a">4.7 k&Omega; Pull-up to 3.3V</text>
+    <text x="617" y="134" text-anchor="middle" font-size="9" fill="#0f172a">VCC &rarr; 3.3V | GND &rarr; GND</text>
+
+    <line x1="455" y1="98" x2="535" y2="98" stroke="#16a34a" stroke-width="1.8"/>
+    <line x1="455" y1="138" x2="535" y2="138" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3,2"/>
+  </svg>
+  <div class="figure-caption">Figure 3.1: ESP32-C3 Super Mini Hardware Wiring &amp; Bus Connections</div>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th>Component</th>
+      <th>Signal / Pin</th>
+      <th>ESP32-C3 Pin</th>
+      <th>Bus / Notes</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>MAX30100 Sensor</td><td>SDA / SCL</td><td><code>GPIO 8</code> / <code>GPIO 9</code></td><td>I2C @ 100 kHz, Address <code>0x57</code></td></tr>
+    <tr><td>DS18B20 Probe</td><td>DQ (Data)</td><td><code>GPIO 4</code></td><td>1-Wire with 4.7 k&Omega; pull-up to 3.3V</td></tr>
+    <tr><td>Power Rails</td><td>VIN/VCC &amp; GND</td><td><code>3.3V</code> &amp; <code>GND</code></td><td>Shared regulated 3.3V supply</td></tr>
+  </tbody>
+</table>
+<div class="figure-caption" style="text-align:center; margin-top:-6px; margin-bottom:10px;">Table 3.1: Microcontroller Pinout &amp; Bus Configuration</div>
+
+<table>
+  <thead>
+    <tr>
+      <th>Item</th>
+      <th>Quantity</th>
+      <th>Role in Prototype</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>ESP32-C3 Super Mini Development Board</td><td>1</td><td>Wi-Fi microcontroller &amp; sensor coordinator</td></tr>
+    <tr><td>MAX30100 Pulse Oximeter Breakout Module</td><td>1</td><td>Non-invasive fingertip Heart Rate &amp; SpO2</td></tr>
+    <tr><td>DS18B20 Waterproof Stainless-Steel Probe</td><td>1</td><td>Contact skin / axillary temperature measurement</td></tr>
+    <tr><td>4.7 k&Omega; Resistor</td><td>1</td><td>1-Wire bus pull-up resistor on GPIO 4</td></tr>
+    <tr><td>Breadboard, Jumper Wires &amp; USB-C Cable</td><td>1 set</td><td>Prototyping interconnects and 5V USB power</td></tr>
+  </tbody>
+</table>
+<div class="figure-caption" style="text-align:center; margin-top:-6px; margin-bottom:10px;">Table 3.2: Hardware Bill of Materials (BOM)</div>
+
+<!-- ==================== CHAPTER 4 ==================== -->
+<div class="page-break"></div>
+<h1 class="chapter-title"><span class="chapter-label">Chapter 4</span>Embedded Firmware Engineering</h1>
+
+<h2>4.1 Non-Blocking State Machine Design</h2>
+<p>
+  Writing reliable embedded code for biomedical sensors requires careful timing. The <code>MAX30100lib</code> library calculates heart rate and oxygen levels by reading FIFO buffers inside <code>pox.update()</code> every few milliseconds. If the firmware used <code>delay(750)</code> while waiting for a DS18B20 temperature conversion, or blocked for several seconds doing Wi-Fi network transfers during sampling, the MAX30100 FIFO would overflow and readings would drop.
+</p>
+<p>
+  To keep sampling completely smooth, <code>esp32_c3_vitals.ino</code> implements a non-blocking two-state machine using <code>millis()</code> timestamps:
+</p>
+<ul>
+  <li><strong><code>STATE_MEASURING</code> (Seconds 0–30):</strong> <code>pox.update()</code> runs at maximum speed on every iteration of <code>loop()</code>. Every 1,000 ms, <code>sampleAndReportSecond()</code> checks HR and SpO2, prints a live progress line to the Serial Monitor, and triggers a non-blocking DS18B20 request if one is not already pending.</li>
+  <li><strong><code>STATE_PAUSE</code> (2-Second Inter-Cycle Window):</strong> Once <code>elapsedSeconds == 30</code>, the firmware finishes collecting any ready temperature sample, prints the 30-second averages, calls <code>uploadCycleResults()</code> to send the JSON over Wi-Fi, and waits <code>2000 ms</code>. During this pause, <code>ensureWiFiConnected()</code> handles Wi-Fi retries (every 15 seconds if offline) and re-probes any sensor that failed earlier.</li>
+</ul>
+
+<div class="figure">
+  <svg width="100%" height="145" viewBox="0 0 720 145" xmlns="http://www.w3.org/2000/svg" style="font-family: Segoe UI, Arial, sans-serif;">
+    <rect x="20" y="38" width="145" height="68" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="1.5"/>
+    <text x="92" y="64" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#0f172a">setup()</text>
+    <text x="92" y="80" text-anchor="middle" font-size="8.8" fill="#475569">Init Wi-Fi, I2C, MAX30100,</text>
+    <text x="92" y="93" text-anchor="middle" font-size="8.8" fill="#475569">DS18B20 (independent)</text>
+
+    <line x1="165" y1="72" x2="210" y2="72" stroke="#0f172a" stroke-width="2" marker-end="url(#arr4)"/>
+
+    <rect x="212" y="20" width="225" height="104" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+    <text x="324" y="42" text-anchor="middle" font-size="11" font-weight="bold" fill="#0369a1">STATE_MEASURING (30s)</text>
+    <text x="324" y="60" text-anchor="middle" font-size="9" fill="#0f172a">&bull; Continuous pox.update() in loop()</text>
+    <text x="324" y="76" text-anchor="middle" font-size="9" fill="#0f172a">&bull; Every 1s: validate HR &amp; SpO2</text>
+    <text x="324" y="92" text-anchor="middle" font-size="9" fill="#0f172a">&bull; Async DS18B20 check (&ge; 750 ms)</text>
+    <text x="324" y="108" text-anchor="middle" font-size="9" fill="#0f172a">&bull; Accumulate sums &amp; sample counts</text>
+
+    <line x1="437" y1="54" x2="486" y2="54" stroke="#0f172a" stroke-width="2" marker-end="url(#arr4)"/>
+    <text x="461" y="47" text-anchor="middle" font-size="8.5" fill="#475569">t = 30s</text>
+
+    <rect x="488" y="20" width="212" height="104" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8"/>
+    <text x="594" y="42" text-anchor="middle" font-size="11" font-weight="bold" fill="#166534">STATE_PAUSE (2s)</text>
+    <text x="594" y="60" text-anchor="middle" font-size="9" fill="#0f172a">&bull; Compute averages (&ge; 5 samples)</text>
+    <text x="594" y="76" text-anchor="middle" font-size="9" fill="#0f172a">&bull; HTTP POST JSON to /api/vitals</text>
+    <text x="594" y="92" text-anchor="middle" font-size="9" fill="#0f172a">&bull; Wi-Fi reconnect &amp; sensor recovery</text>
+    <text x="594" y="108" text-anchor="middle" font-size="9" fill="#0f172a">&bull; Start next 30s cycle</text>
+
+    <path d="M 594 124 L 594 137 L 324 137 L 324 126" fill="none" stroke="#16a34a" stroke-width="1.8" marker-end="url(#arr4g)"/>
+
+    <defs>
+      <marker id="arr4" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#0f172a"/></marker>
+      <marker id="arr4g" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#16a34a"/></marker>
+    </defs>
+  </svg>
+  <div class="figure-caption">Figure 4.1: Firmware 30-Second Non-Blocking Measurement State Machine</div>
+</div>
+
+<h2>4.2 30-Second Averaging &amp; Fault Filtering</h2>
+<p>
+  Every vital sign maintains its own running sum and sample counter. Even if a user lifts their finger for 10 seconds out of 30, the remaining valid seconds are still averaged cleanly as long as at least <strong>5 valid samples</strong> (<code>MIN_REQUIRED_SAMPLES = 5</code>) were collected. Any parameter with fewer than 5 valid samples is marked <code>NOT AVAILABLE</code> on Serial and sent as <code>null</code> in the cloud JSON payload.
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Constant / Rule</th>
+      <th>Configured Value</th>
+      <th>Why It Matters</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td><code>MIN_VALID_HR_BPM</code> / <code>MAX_VALID_HR_BPM</code></td><td><code>30.0</code> – <code>220.0</code> BPM</td><td>Discards idle zeroes and electrical spikes.</td></tr>
+    <tr><td><code>MIN_VALID_SPO2_PCT</code> / <code>MAX_VALID_SPO2_PCT</code></td><td><code>70</code> – <code>100</code> %</td><td>Discards startup zeroes before finger stabilizes.</td></tr>
+    <tr><td><code>MIN_VALID_TEMP_C</code> / <code>MAX_VALID_TEMP_C</code></td><td><code>15.0</code> – <code>45.0</code> °C</td><td>Covers room skin tests up to high fever.</td></tr>
+    <tr><td>DS18B20 Hardware Fault Rejects</td><td><code>-127 °C</code> and <code>85.0 °C</code></td><td>Filters out disconnected-probe and power-on reset values.</td></tr>
+    <tr><td><code>DS18B20_CONV_WAIT_MS</code></td><td><code>750 ms</code></td><td>Guarantees full 12-bit conversion before bus read.</td></tr>
+    <tr><td><code>HTTP_TIMEOUT_MS</code></td><td><code>5000 ms</code></td><td>Prevents stalled Wi-Fi sockets from hanging the cycle.</td></tr>
+  </tbody>
+</table>
+<div class="figure-caption" style="text-align:center; margin-top:-6px; margin-bottom:10px;">Table 4.1: Firmware Validation Bounds &amp; Timing Constants</div>
+
+<h2>4.3 Sample Serial Monitor Output &amp; Cloud Upload</h2>
+<p>
+  During each 30-second cycle, a user watching the Arduino Serial Monitor sees clean, human-readable diagnostics:
+</p>
+<pre>====================================
+       IOT HEALTH MONITORING
+====================================
+
+MAX30100: CONNECTED
+DS18B20: CONNECTED
+Wi-Fi: CONNECTED
+
+Measurement Duration: 30 Seconds
+
+Time: 1s | HR: NOT AVAILABLE | SpO2: NOT AVAILABLE
+...
+Time: 12s | HR: 76.2 BPM | SpO2: 98%
+...
+====================================
+          FINAL RESULTS
+====================================
+
+Average Heart Rate: 76.4 BPM
+Average SpO2: 98.1 %
+Average Temperature: 36.82 °C
+Valid Heart Rate Samples: 24
+Valid SpO2 Samples: 24
+Valid Temperature Samples: 28
+Measurement Status: COMPLETED
+====================================
+Cloud Upload: POST {"deviceId":"esp32-c3-patient-01","bpm":76.4,"spo2":98.1,"tempC":36.82,"fingerDetected":true} -> HTTP 201</pre>
+
+<h2>4.4 Configuration via <code>secrets.h</code></h2>
+<p>
+  Before flashing the ESP32-C3, <code>secrets.example.h</code> is copied to <code>secrets.h</code> (which is ignored by <code>.gitignore</code> so passwords never leak into Git). It stores <code>WIFI_SSID</code>, <code>WIFI_PASSWORD</code> (must be 2.4 GHz), <code>SERVER_URL</code> (pointing to the PC's local Wi-Fi IPv4 address such as <code>http://192.168.1.100:5000/api/vitals</code>), <code>DEVICE_ID</code>, and <code>DEVICE_API_KEY</code>.
+</p>
+
+<!-- ==================== CHAPTER 5 ==================== -->
+<div class="page-break"></div>
+<h1 class="chapter-title"><span class="chapter-label">Chapter 5</span>Backend Server, Database &amp; Complete REST API Reference</h1>
+
+<h2>5.1 Express Application &amp; MongoDB Atlas</h2>
+<p>
+  The backend in <code>iot-healthcare/backend</code> runs on <strong>Node.js v24.18.0</strong> with <strong>Express 4.21.2</strong> and <strong>Mongoose 8.9.5</strong>. When <code>src/server.js</code> launches, it loads environment variables via <code>dotenv/config</code>, connects to MongoDB Atlas (<code>MONGODB_URI</code>), initializes the persistent Python ML bridge, mounts all REST routes and static dashboard files via <code>createApp()</code>, and binds to <code>0.0.0.0:5000</code> so LAN IoT devices can reach it.
+</p>
+<p>
+  For clean unit testing, <code>createApp({ readingModel, apiKey, mlBridge })</code> uses dependency injection—allowing tests to pass an in-memory mock model while production uses the live Mongoose <code>Reading</code> model.
+</p>
+
+<h2>5.2 MongoDB <code>Reading</code> Schema &amp; Indexes</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Field</th>
+      <th>Type &amp; Constraints</th>
+      <th>Purpose</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td><code>deviceId</code></td><td><code>String</code> (required, trimmed, max 64)</td><td>Identifies which ESP32-C3 patient node sent the data.</td></tr>
+    <tr><td><code>bpm</code></td><td><code>Number</code> (0–250, default <code>null</code>)</td><td>Averaged heart rate in BPM.</td></tr>
+    <tr><td><code>spo2</code></td><td><code>Number</code> (0–100, default <code>null</code>)</td><td>Averaged blood oxygen percentage.</td></tr>
+    <tr><td><code>tempC</code></td><td><code>Number</code> (15–45, default <code>null</code>)</td><td>Averaged DS18B20 temperature in °C.</td></tr>
+    <tr><td><code>fingerDetected</code></td><td><code>Boolean</code> (default <code>true</code>)</td><td>False when finger contact was absent.</td></tr>
+    <tr><td><code>alerts</code></td><td><code>[String]</code></td><td>Rule-based alerts triggered at ingestion.</td></tr>
+    <tr><td><code>mlRiskLevel</code></td><td><code>LOW_CONCERN</code> | <code>MODERATE_CONCERN</code> | <code>HIGH_CONCERN</code> | <code>EMERGENCY</code> | <code>null</code></td><td>ML risk label computed automatically on ingest.</td></tr>
+    <tr><td><code>mlAssessment</code></td><td><code>Mixed</code> (JSON or <code>null</code>)</td><td>Complete Section 10 ML triage output saved with reading.</td></tr>
+    <tr><td><code>recordedAt</code></td><td><code>Date</code> (default <code>Date.now</code>)</td><td>UTC timestamp indexed descending for fast queries.</td></tr>
+  </tbody>
+</table>
+<div class="figure-caption" style="text-align:center; margin-top:-6px; margin-bottom:10px;">Table 5.1: MongoDB <code>Reading</code> Document Schema Fields</div>
+
+<h2>5.3 Validation &amp; Threshold Alert Rules (<code>alerts.js</code>)</h2>
+<p>
+  <code>parseReadingPayload()</code> supports both camelCase and snake_case keys (e.g., <code>deviceId</code> / <code>device_id</code>, <code>tempC</code> / <code>temp_c</code>, <code>fingerDetected</code> / <code>finger_detected</code>), validates finite numbers within allowed ranges, rounds to 2 decimals, and requires at least one non-null vital sign. Next, <code>evaluateVitals()</code> checks five alert thresholds, ignoring pulse/SpO2 alerts when <code>fingerDetected</code> is <code>false</code>:
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Alert Code</th>
+      <th>Condition</th>
+      <th>Finger Required?</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td><code>LOW_HEART_RATE</code></td><td><code>bpm &gt; 0 &amp;&amp; bpm &lt; 50</code></td><td>Yes</td></tr>
+    <tr><td><code>HIGH_HEART_RATE</code></td><td><code>bpm &gt; 110</code></td><td>Yes</td></tr>
+    <tr><td><code>LOW_SPO2</code></td><td><code>spo2 &gt; 0 &amp;&amp; spo2 &lt; 92</code></td><td>Yes</td></tr>
+    <tr><td><code>LOW_TEMPERATURE</code></td><td><code>tempC &lt; 35.0</code></td><td>No</td></tr>
+    <tr><td><code>HIGH_TEMPERATURE</code></td><td><code>tempC &gt; 38.0</code></td><td>No</td></tr>
+  </tbody>
+</table>
+<div class="figure-caption" style="text-align:center; margin-top:-6px; margin-bottom:10px;">Table 5.2: Backend Threshold Alert Limits &amp; Trigger Conditions</div>
+
+<h2>5.4 Complete REST API Endpoints &amp; Examples</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Endpoint</th>
+      <th>Auth</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td><code>GET /api/health</code></td><td>None</td><td>Backend health check (<code>{ ok: true, service, mlEnabled }</code>).</td></tr>
+    <tr><td><code>POST /api/vitals</code></td><td><code>x-api-key</code></td><td>Validates &amp; stores reading, evaluates alerts, attaches ML triage.</td></tr>
+    <tr><td><code>GET /api/vitals/latest</code></td><td>None</td><td>Newest reading (optional <code>?deviceId=...</code>).</td></tr>
+    <tr><td><code>GET /api/vitals/history</code></td><td>None</td><td>Chronological reading history (<code>?limit=1..500</code>, default 50).</td></tr>
+    <tr><td><code>GET /api/vitals/alerts</code></td><td>None</td><td>Recent readings with non-empty alerts (<code>?limit=1..200</code>).</td></tr>
+    <tr><td><code>GET /api/assessment/health</code></td><td>None</td><td>Checks live Python ML worker and returns model name.</td></tr>
+    <tr><td><code>GET /api/assessment/latest</code></td><td>None</td><td>Runs non-interactive ML assessment on newest stored reading.</td></tr>
+    <tr><td><code>POST /api/assessment</code></td><td>None</td><td>Runs ML assessment with symptoms, age, placement, or explicit vitals.</td></tr>
+  </tbody>
+</table>
+<div class="figure-caption" style="text-align:center; margin-top:-6px; margin-bottom:10px;">Table 5.3: Complete REST API Endpoints Reference</div>
+
+<h3>Example 1: Device Upload (<code>POST /api/vitals</code>)</h3>
+<pre>Request Header:  x-api-key: change-this-secret-key
+Request Body:    { "deviceId": "esp32-c3-patient-01", "bpm": 122, "spo2": 97, "tempC": 36.8, "fingerDetected": true }
+
+Response (HTTP 201):
+{
+  "ok": true,
+  "id": "67580a...",
+  "alerts": ["HIGH_HEART_RATE"],
+  "mlRiskLevel": "MODERATE_CONCERN",
+  "mlAssessment": { "assessment_status": "completed", "risk_level": "MODERATE_CONCERN", ... },
+  "recordedAt": "2026-12-10T04:45:00.000Z"
+}</pre>
+
+<h3>Example 2: Dashboard Symptom Assessment (<code>POST /api/assessment</code>)</h3>
+<pre>Request Body:
+{
+  "deviceId": "esp32-c3-patient-01",
+  "age": 50,
+  "is_resting": true,
+  "temperature_sensor_placement": "axillary",
+  "reported_symptoms": ["severe_chest_pain"],
+  "region": "India"
+}
+
+Response (HTTP 200):
+{
+  "ok": true,
+  "deviceId": "esp32-c3-patient-01",
+  "sourceReadingId": "67580a...",
+  "assessment": {
+    "assessment_status": "completed",
+    "risk_level": "EMERGENCY",
+    "medical_attention": { "required": true, "urgency": "emergency", "reason": "Immediate red-flag symptom(s) reported: severe or persistent chest pain." },
+    ...
+  }
+}</pre>
+
+<!-- ==================== CHAPTER 6 ==================== -->
+<div class="page-break"></div>
+<h1 class="chapter-title"><span class="chapter-label">Chapter 6</span>Node-to-Python ML Bridge Integration</h1>
+
+<h2>6.1 Why a Persistent NDJSON Worker Beats Spawning Every Request</h2>
+<p>
+  In a mixed-language system where the web server runs on <strong>Node.js</strong> and the Machine Learning models run in <strong>Python</strong>, there are three ways to connect them: (1) spawn a brand-new Python script per HTTP call, (2) run a separate Python HTTP microservice on another port, or (3) manage a persistent child process speaking Newline-Delimited JSON (NDJSON) over standard input/output (<code>stdin</code> / <code>stdout</code>).
+</p>
+<p>
+  Spawning Python fresh on every request is slow because importing <code>numpy</code>, <code>pandas</code>, and <code>scikit-learn</code> and loading <code>iot_health_model.joblib</code> takes several seconds per call. Running a separate HTTP server forces users to remember to start two terminals and manage two ports. By using a <strong>persistent NDJSON worker</strong> (<code>mlBridge.js</code> + <code>bridge.py</code>), the user simply runs <code>npm start</code> once: Node.js spawns Python automatically in the background, loads the model once, and exchanges single-line JSON messages in milliseconds.
+</p>
+
+<div class="figure">
+  <svg width="100%" height="150" viewBox="0 0 720 150" xmlns="http://www.w3.org/2000/svg" style="font-family: Segoe UI, Arial, sans-serif;">
+    <rect x="20" y="25" width="165" height="98" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="1.5"/>
+    <text x="102" y="50" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#0f172a">Express Route</text>
+    <text x="102" y="68" text-anchor="middle" font-size="9" fill="#475569">POST /api/vitals or</text>
+    <text x="102" y="82" text-anchor="middle" font-size="9" fill="#475569">POST /api/assessment</text>
+    <text x="102" y="102" text-anchor="middle" font-size="8.8" fill="#0284c7">buildMLPayload()</text>
+
+    <line x1="185" y1="62" x2="255" y2="62" stroke="#0f172a" stroke-width="1.8" marker-end="url(#a6)"/>
+    <text x="220" y="54" text-anchor="middle" font-size="8.5" fill="#475569">1. Request</text>
+
+    <rect x="257" y="25" width="190" height="98" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+    <text x="352" y="50" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#0369a1">mlBridge.js (Node)</text>
+    <text x="352" y="68" text-anchor="middle" font-size="9" fill="#0f172a">&bull; Assigns unique id (ml-1)</text>
+    <text x="352" y="84" text-anchor="middle" font-size="9" fill="#0f172a">&bull; 60,000 ms timeout guard</text>
+    <text x="352" y="100" text-anchor="middle" font-size="9" fill="#0f172a">&bull; Auto-respawns if exited</text>
+
+    <line x1="447" y1="54" x2="520" y2="54" stroke="#0f172a" stroke-width="1.8" marker-end="url(#a6)"/>
+    <text x="483" y="46" text-anchor="middle" font-size="8.5" fill="#475569">stdin JSON</text>
+    <line x1="520" y1="95" x2="447" y2="95" stroke="#16a34a" stroke-width="1.8" marker-end="url(#a6g)"/>
+    <text x="483" y="110" text-anchor="middle" font-size="8.5" fill="#166534">stdout JSON</text>
+
+    <rect x="522" y="25" width="178" height="98" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="1.5"/>
+    <text x="611" y="50" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#854d0e">bridge.py (Python)</text>
+    <text x="611" y="68" text-anchor="middle" font-size="9" fill="#0f172a">&bull; Model loaded once</text>
+    <text x="611" y="84" text-anchor="middle" font-size="9" fill="#0f172a">&bull; Handles health &amp; assess</text>
+    <text x="611" y="100" text-anchor="middle" font-size="9" fill="#0f172a">&bull; Also supports --once CLI</text>
+
+    <defs>
+      <marker id="a6" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#0f172a"/></marker>
+      <marker id="a6g" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#16a34a"/></marker>
+    </defs>
+  </svg>
+  <div class="figure-caption">Figure 6.1: Persistent Node.js to Python ML Bridge Communication Sequence</div>
+</div>
+
+<h2>6.2 Schema Mapping via <code>buildMLPayload()</code></h2>
+<p>
+  <code>iot-healthcare</code> stores compact sensor fields, while <code>iot-health-assessment-ml</code> expects explicit clinical names. Table 6.1 shows how <code>buildMLPayload()</code> translates fields automatically:
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Backend / MongoDB Field</th>
+      <th>ML Engine Field</th>
+      <th>Mapping Behavior</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td><code>bpm</code> (or <code>heart_rate_bpm</code>)</td><td><code>heart_rate_bpm</code></td><td>Context override &rarr; latest DB reading &rarr; <code>null</code>.</td></tr>
+    <tr><td><code>spo2</code> (or <code>spo2_percent</code>)</td><td><code>spo2_percent</code></td><td>Context override &rarr; latest DB reading &rarr; <code>null</code>.</td></tr>
+    <tr><td><code>tempC</code> / <code>temp_c</code></td><td><code>temperature_celsius</code></td><td>Context override &rarr; latest DB reading &rarr; <code>null</code>.</td></tr>
+    <tr><td><code>fingerDetected</code></td><td><code>sensor_properly_positioned</code></td><td>Passed as boolean when present so finger-off never looks reliable.</td></tr>
+    <tr><td>Prior DB Readings</td><td><code>previous_readings</code></td><td>Maps up to 4–5 recent entries into <code>{ heart_rate_bpm, spo2_percent }</code>.</td></tr>
+    <tr><td>Form / Request Context</td><td><code>age</code>, <code>reported_symptoms</code>, <code>is_resting</code>, <code>temperature_sensor_placement</code>, etc.</td><td>Forwarded unchanged when provided by the user or client app.</td></tr>
+  </tbody>
+</table>
+<div class="figure-caption" style="text-align:center; margin-top:-6px; margin-bottom:10px;">Table 6.1: Field Translation Mapping in <code>buildMLPayload()</code></div>
+
+<h2>6.3 Warmup, Timeouts, Fault Isolation &amp; Clean Shutdown</h2>
+<ul>
+  <li><strong>Startup Warmup:</strong> Right after Express binds to port <code>5000</code>, <code>server.js</code> calls <code>mlBridge.health()</code> asynchronously so the Python model finishes loading in the background before any patient clicks the browser button.</li>
+  <li><strong>60-Second Request Guard:</strong> Each NDJSON message gets a unique correlation ID (<code>ml-1</code>, <code>ml-2</code>, ...) and a <code>60,000 ms</code> timer so no request can hang forever.</li>
+  <li><strong>Crash Recovery:</strong> If the Python process exits unexpectedly, all pending calls reject with clear stderr context and the worker automatically respawns on the next request.</li>
+  <li><strong>Ingestion Resilience:</strong> Inside <code>POST /api/vitals</code>, ML assessment is wrapped in <code>try/catch</code> so sensor uploads never fail even if ML is disabled or temporarily unavailable.</li>
+  <li><strong>Zero Orphaned Processes:</strong> On <code>SIGINT</code> or <code>SIGTERM</code>, <code>server.js</code> invokes <code>await mlBridge.close()</code> before closing the HTTP server.</li>
+</ul>
+
+<!-- ==================== CHAPTER 7 ==================== -->
+<div class="page-break"></div>
+<h1 class="chapter-title"><span class="chapter-label">Chapter 7</span>Sensor Reliability &amp; Clinical Feature Engineering</h1>
+
+<h2>7.1 Why Sensor Reliability Comes First (<code>reliability.py</code>)</h2>
+<p>
+  In real-world home monitoring, a faulty sensor reading can be more dangerous than no reading at all. If a pulse oximeter disconnects and sends <code>0%</code> or <code>15%</code>, or if a user shakes their finger during measurement, a naive ML model might misread the number. Therefore, <code>assess_sensor_reliability()</code> evaluates each sensor independently into three clear reliability levels: <code>reliable</code>, <code>uncertain</code>, or <code>invalid</code>.
+</p>
+
+<div class="figure">
+  <svg width="100%" height="150" viewBox="0 0 720 150" xmlns="http://www.w3.org/2000/svg" style="font-family: Segoe UI, Arial, sans-serif;">
+    <rect x="20" y="42" width="160" height="65" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="1.5"/>
+    <text x="100" y="66" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#0f172a">Raw Sensor Value</text>
+    <text x="100" y="84" text-anchor="middle" font-size="9" fill="#475569">HR: 25–240 | SpO2: 50–100</text>
+    <text x="100" y="98" text-anchor="middle" font-size="9" fill="#475569">Temp: 25–44 °C</text>
+
+    <line x1="180" y1="58" x2="250" y2="34" stroke="#dc2626" stroke-width="1.6" marker-end="url(#r7)"/>
+    <line x1="180" y1="75" x2="250" y2="75" stroke="#d97706" stroke-width="1.6" marker-end="url(#y7)"/>
+    <line x1="180" y1="92" x2="250" y2="116" stroke="#16a34a" stroke-width="1.6" marker-end="url(#g7)"/>
+
+    <rect x="252" y="12" width="445" height="36" rx="6" fill="#fef2f2" stroke="#dc2626"/>
+    <text x="266" y="34" font-size="9.5" font-weight="bold" fill="#991b1b">INVALID:</text>
+    <text x="328" y="34" font-size="9" fill="#7f1d1d">Null, NaN, or outside physical sensor bounds &rarr; Never treated as normal</text>
+
+    <rect x="252" y="57" width="445" height="38" rx="6" fill="#fffbeb" stroke="#d97706"/>
+    <text x="266" y="79" font-size="9.5" font-weight="bold" fill="#92400e">UNCERTAIN:</text>
+    <text x="342" y="79" font-size="9" fill="#78350f">Motion, cold hands, unconfirmed placement, skin wrist/forehead, or sharp jump</text>
+
+    <rect x="252" y="104" width="445" height="36" rx="6" fill="#f0fdf4" stroke="#16a34a"/>
+    <text x="266" y="126" font-size="9.5" font-weight="bold" fill="#166534">RELIABLE:</text>
+    <text x="334" y="126" font-size="9" fill="#14532d">In bounds, sensor positioned, resting confirmed, axillary/oral cover for DS18B20</text>
+
+    <defs>
+      <marker id="r7" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#dc2626"/></marker>
+      <marker id="y7" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#d97706"/></marker>
+      <marker id="g7" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#16a34a"/></marker>
+    </defs>
+  </svg>
+  <div class="figure-caption">Figure 7.1: Sensor Reliability Decision Flow (Reliable vs. Uncertain vs. Invalid)</div>
+</div>
+
+<h2>7.2 Worked Reliability Examples (Easy Walkthrough)</h2>
+<ul>
+  <li><strong>Example 1 — Missing &amp; Out-of-Bounds Sensors:</strong> Input has <code>heart_rate_bpm = null</code>, <code>spo2_percent = 15.0</code>, <code>temperature_celsius = 36.6</code> on <code>skin_wrist</code>. Result: Heart rate is <code>invalid</code>, SpO2 is <code>invalid</code> (outside 50–100%), and temperature is <code>uncertain</code> (surface wrist reads cooler than core). The assessor refuses to output <code>LOW_CONCERN</code>.</li>
+  <li><strong>Example 2 — Sudden Sensor Jump:</strong> Current HR is <code>135 BPM</code> while previous reading was <code>75 BPM</code> (jump of <code>60 BPM &ge; 45 BPM</code>). Even if positioned properly, HR reliability drops to <code>uncertain</code> with a note advising a repeat check. Similarly, an SpO2 shift of <code>&ge; 6%</code> marks SpO2 as <code>uncertain</code>.</li>
+  <li><strong>Example 3 — Reliable Underarm / Oral Probe:</strong> Input has <code>HR = 80</code>, <code>SpO2 = 98%</code>, <code>Temp = 36.7 °C</code>, <code>sensor_properly_positioned = true</code>, <code>is_resting = true</code>, <code>temperature_sensor_placement = "axillary"</code>. All three sensors earn <code>reliable</code>.</li>
+</ul>
+
+<h2>7.3 Age-Adjusted Resting Heart Rate Table</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Patient Age Cohort</th>
+      <th>Typical Resting HR Range (BPM)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>Infant (&lt; 1 year)</td><td><code>100 – 160 BPM</code></td></tr>
+    <tr><td>Toddler (1 to &lt; 3 years)</td><td><code>90 – 150 BPM</code></td></tr>
+    <tr><td>Preschool (3 to &lt; 6 years)</td><td><code>80 – 140 BPM</code></td></tr>
+    <tr><td>School-age Child (6 to &lt; 12 years)</td><td><code>70 – 120 BPM</code></td></tr>
+    <tr><td>Adolescent (12 to &lt; 18 years)</td><td><code>60 – 105 BPM</code></td></tr>
+    <tr><td>Adult (&ge; 18 years or unspecified)</td><td><code>60 – 100 BPM</code></td></tr>
+  </tbody>
+</table>
+<div class="figure-caption" style="text-align:center; margin-top:-6px; margin-bottom:10px;">Table 7.1: Age-Adjusted Normal Resting Heart Rate Ranges</div>
+
+<h2>7.4 Engineered Feature Dictionary (<code>features.py</code>)</h2>
+<p>
+  <code>extract_features()</code> transforms raw consultation payloads into a sorted numeric vector of <strong>52 engineered features</strong> (31 core clinical/reliability features + 6 placement one-hot flags + 15 symptom one-hot flags). Invalid sensors are neutrally imputed <em>only alongside explicit invalid flags</em> so the ML trees always recognize missing data explicitly.
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Category</th>
+      <th>Exact Features</th>
+      <th>How It Helps the Model</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>Patient Age (4)</td><td><code>age</code>, <code>age_missing</code>, <code>is_minor</code>, <code>is_older_adult</code></td><td>Separates pediatric, adult, and senior (&ge;65) risk baselines.</td></tr>
+    <tr><td>Heart Rate (6)</td><td><code>heart_rate_bpm</code>, <code>hr_above_age_high</code>, <code>hr_below_age_low</code>, <code>hr_delta</code>, <code>hr_reliability</code>, <code>hr_invalid</code></td><td>Normalizes HR against age bounds and tracks sudden spikes.</td></tr>
+    <tr><td>Blood Oxygen (8)</td><td><code>spo2_percent</code>, <code>spo2_deficit_from_95</code>, <code>spo2_below_92</code>, <code>spo2_below_90</code>, <code>spo2_delta</code>, <code>repeated_low_spo2</code>, <code>spo2_reliability</code>, <code>spo2_invalid</code></td><td>Detects mild borderline dips vs. persistent critical hypoxemia.</td></tr>
+    <tr><td>Temperature (6)</td><td><code>temperature_celsius</code>, <code>temp_estimated_core</code> (+1.0 °C for wrist/forehead), <code>temp_fever_excess</code>, <code>temp_hypo_deficit</code>, <code>temp_reliability</code>, <code>temp_invalid</code></td><td>Adjusts surface skin readings toward core fever thresholds (&ge;37.8 °C).</td></tr>
+    <tr><td>Context &amp; Counts (7)</td><td><code>is_resting</code>, <code>recent_exercise</code>, <code>has_existing_conditions</code>, <code>symptom_duration_hours</code>, <code>emergency_symptom_count</code>, <code>moderate_high_symptom_count</code>, <code>total_symptom_count</code></td><td>Explains exertional tachycardia and symptom severity burden.</td></tr>
+    <tr><td>Placement &amp; Symptoms (21)</td><td>6 <code>temp_place_*</code> flags + 15 <code>sym_*</code> flags</td><td>One-hot indicators for probe placement and canonical clinical symptoms.</td></tr>
+  </tbody>
+</table>
+<div class="figure-caption" style="text-align:center; margin-top:-6px; margin-bottom:10px;">Table 7.2: Complete Engineered Feature Dictionary (52 Numeric Inputs)</div>
+
+<!-- ==================== CHAPTER 8 ==================== -->
+<div class="page-break"></div>
+<h1 class="chapter-title"><span class="chapter-label">Chapter 8</span>Machine Learning Pipeline &amp; Model Benchmarks</h1>
+
+<h2>8.1 Synthetic Dataset Design (<code>data_generator.py</code>)</h2>
+<p>
+  Training a safety-critical IoT health classifier requires balanced examples of healthy resting users, post-exercise elevations, common viral fevers, silent low oxygen, cardiac red flags with normal sensors, and sensor hardware faults. <code>generate_synthetic_dataset(n_samples=3600, seed=42)</code> synthesizes <strong>3,600 consultations</strong> across 10 clinical archetypes:
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Clinical Archetype</th>
+      <th>Weight</th>
+      <th>Key Patterns Simulated</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td><code>healthy_resting</code></td><td>22%</td><td>Normal age-adjusted vitals at rest, optional mild headache or sore throat.</td></tr>
+    <tr><td><code>mild_viral_uri</code></td><td>14%</td><td>Cough, sore throat, body aches, mild temperature rise.</td></tr>
+    <tr><td><code>febrile_illness</code></td><td>12%</td><td>Fever/chills with estimated core temp 38.0–39.8 °C and elevated HR.</td></tr>
+    <tr><td><code>post_exercise</code></td><td>10%</td><td>High HR right after exertion (<code>is_resting=False</code>) with healthy SpO2.</td></tr>
+    <tr><td><code>dehydration_fatigue</code></td><td>10%</td><td>Dizziness, fatigue, nausea/vomiting, mild resting tachycardia.</td></tr>
+    <tr><td><code>respiratory_distress</code></td><td>10%</td><td>Breathing difficulty, cough, reduced SpO2 (down to 82% in severe cases).</td></tr>
+    <tr><td><code>hypoxemia_silent_or_repeated</code></td><td>6%</td><td>Repeated SpO2 &le; 92.2% across consecutive readings.</td></tr>
+    <tr><td><code>cardiac_chest_flag</code></td><td>6%</td><td>Chest discomfort or severe chest pain (50% explicitly paired with normal vitals).</td></tr>
+    <tr><td><code>neuro_syncope_emergency</code></td><td>5%</td><td>Fainting, confusion, or blue/grey lips or face.</td></tr>
+    <tr><td><code>sensor_artifact_fault</code></td><td>5%</td><td>Missing sensors, cold hands + motion causing false low SpO2, or loose probe.</td></tr>
+  </tbody>
+</table>
+<div class="figure-caption" style="text-align:center; margin-top:-6px; margin-bottom:10px;">Table 8.1: Synthetic Dataset 10 Clinical Archetypes (3,600 Consultations)</div>
+
+<p>
+  Using an 80/20 stratified split (<code>2,880</code> train / <code>720</code> test), the class distribution across all 3,600 records is: <strong><code>LOW_CONCERN</code>: 1,358</strong>, <strong><code>MODERATE_CONCERN</code>: 1,249</strong>, <strong><code>HIGH_CONCERN</code>: 429</strong>, and <strong><code>EMERGENCY</code>: 564</strong>.
+</p>
+
+<h2>8.2 Comparing Candidate Models &amp; Safety-Weighted Selection</h2>
+<p>
+  <code>train.py</code> benchmarks three scikit-learn classifiers using 5-fold stratified cross-validation and ranks them using a safety-weighted formula: <code>0.50 &times; test_macro_f1 + 0.35 &times; emergency_recall + 0.15 &times; high_concern_recall</code>.
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Model</th>
+      <th>CV Macro F1</th>
+      <th>Test Macro F1</th>
+      <th>Accuracy</th>
+      <th>Emergency Recall</th>
+      <th>High-Concern Recall</th>
+      <th>Selection Score</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Logistic Regression (StandardScaler)</td>
+      <td><code>0.9376 &plusmn; 0.0041</code></td>
+      <td><code>0.9514</code></td>
+      <td><code>94.72%</code></td>
+      <td><code>1.0000</code></td>
+      <td><code>1.0000</code></td>
+      <td><code>0.9757</code></td>
+    </tr>
+    <tr>
+      <td><strong>Random Forest (250 trees, max_depth=14)</strong></td>
+      <td><code>0.9764 &plusmn; 0.0050</code></td>
+      <td><code>0.9865</code></td>
+      <td><code>98.19%</code></td>
+      <td><code>1.0000</code></td>
+      <td><code>1.0000</code></td>
+      <td><strong><code>0.9933</code> (Selected)</strong></td>
+    </tr>
+    <tr>
+      <td>HistGradientBoosting (200 iter, depth=8)</td>
+      <td><code>0.9934 &plusmn; 0.0032</code></td>
+      <td><code>0.9931</code></td>
+      <td><code>99.44%</code></td>
+      <td><code>1.0000</code></td>
+      <td><code>0.9651</code></td>
+      <td><code>0.9913</code></td>
+    </tr>
+  </tbody>
+</table>
+<div class="figure-caption" style="text-align:center; margin-top:-6px; margin-bottom:10px;">Table 8.2: Risk Classification Benchmark Comparison (<code>artifacts/metrics.json</code>)</div>
+
+<div class="callout callout-ok">
+  <div class="callout-title">In Simple Words: Why Random Forest Beat HistGradientBoosting</div>
+  Even though HistGradientBoosting got 99.44% overall accuracy, it misclassified 3 out of 86 <code>HIGH_CONCERN</code> patients as <code>MODERATE_CONCERN</code>. <strong>Random Forest</strong> caught <strong>100% of EMERGENCY cases (113/113)</strong> AND <strong>100% of HIGH_CONCERN cases (86/86)</strong>, earning the highest safety-weighted selection score (<code>0.9933</code>).
+</div>
+
+<h2>8.3 Random Forest Confusion Matrix &amp; 7 Preliminary Health Concerns</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Actual Class (Support)</th>
+      <th>Precision</th>
+      <th>Recall</th>
+      <th>F1-Score</th>
+      <th>Pred: Low</th>
+      <th>Pred: Mod</th>
+      <th>Pred: High</th>
+      <th>Pred: Emerg</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td><code>LOW_CONCERN</code> (271)</td><td><code>0.9779</code></td><td><code>0.9779</code></td><td><code>0.9779</code></td><td><strong>265</strong></td><td>6</td><td>0</td><td>0</td></tr>
+    <tr><td><code>MODERATE_CONCERN</code> (250)</td><td><code>0.9759</code></td><td><code>0.9720</code></td><td><code>0.9739</code></td><td>6</td><td><strong>243</strong></td><td>1</td><td>0</td></tr>
+    <tr><td><code>HIGH_CONCERN</code> (86)</td><td><code>0.9885</code></td><td><code>1.0000</code></td><td><code>0.9942</code></td><td>0</td><td>0</td><td><strong>86</strong></td><td>0</td></tr>
+    <tr><td><code>EMERGENCY</code> (113)</td><td><code>1.0000</code></td><td><code>1.0000</code></td><td><code>1.0000</code></td><td>0</td><td>0</td><td>0</td><td><strong>113</strong></td></tr>
+  </tbody>
+</table>
+<div class="figure-caption" style="text-align:center; margin-top:-6px; margin-bottom:10px;">Table 8.3: Random Forest Per-Class Test Metrics &amp; Confusion Matrix</div>
+
+<p>
+  Alongside risk classification, a <strong><code>OneVsRestClassifier(RandomForestClassifier)</code></strong> predicts 7 non-diagnostic preliminary health concerns simultaneously (<code>micro_f1 = 0.9996</code>, <code>macro_f1 = 0.9995</code>):
+</p>
+<table>
+  <thead>
+    <tr>
+      <th>Concern Label</th>
+      <th>User-Facing Title</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td><code>possible_respiratory_illness</code></td><td>Possible respiratory infection or airway irritation</td></tr>
+    <tr><td><code>possible_hypoxemia_or_breathing_impairment</code></td><td>Finding that needs attention: reduced blood oxygen reading or breathing difficulty</td></tr>
+    <tr><td><code>possible_febrile_illness</code></td><td>Possible febrile or infectious process</td></tr>
+    <tr><td><code>possible_cardiovascular_or_chest_concern</code></td><td>Further medical evaluation recommended: chest or cardiac-related symptom</td></tr>
+    <tr><td><code>possible_autonomic_or_exertional_tachycardia</code></td><td>Possible elevated heart rate related to exertion, stress, fever, or dehydration</td></tr>
+    <tr><td><code>possible_dehydration_or_general_fatigue</code></td><td>Possible mild dehydration, exhaustion, or non-specific viral fatigue</td></tr>
+    <tr><td><code>sensor_artifact_or_unreliable_measurement</code></td><td>Insufficient information to assess reliably due to sensor placement or signal instability</td></tr>
+  </tbody>
+</table>
+<div class="figure-caption" style="text-align:center; margin-top:-6px; margin-bottom:10px;">Table 8.4: Seven Preliminary Health Concern Categories</div>
+
+<!-- ==================== CHAPTER 9 ==================== -->
+<div class="page-break"></div>
+<h1 class="chapter-title"><span class="chapter-label">Chapter 9</span>Safety Guardrails, Conversational Interview &amp; Dashboard UI</h1>
+
+<h2>9.1 Hybrid Safety-First Decision Engine (<code>assessor.py</code>)</h2>
+<p>
+  In medical software, an AI model should assist decisions—never override basic life-safety rules. <code>IoTHealthAssessor</code> wraps the trained Random Forest models inside strict deterministic guardrails so that dangerous situations are never under-triaged.
+</p>
+
+<div class="figure">
+  <svg width="100%" height="150" viewBox="0 0 720 150" xmlns="http://www.w3.org/2000/svg" style="font-family: Segoe UI, Arial, sans-serif;">
+    <rect x="16" y="34" width="140" height="82" rx="7" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>
+    <text x="86" y="56" text-anchor="middle" font-size="10" font-weight="bold" fill="#991b1b">1. Red-Flag Check</text>
+    <text x="86" y="73" text-anchor="middle" font-size="8.6" fill="#7f1d1d">Chest pain, fainting,</text>
+    <text x="86" y="86" text-anchor="middle" font-size="8.6" fill="#7f1d1d">confusion, cyanosis,</text>
+    <text x="86" y="99" text-anchor="middle" font-size="8.6" fill="#7f1d1d">or SpO2 &le; 90%</text>
+
+    <line x1="156" y1="75" x2="188" y2="75" stroke="#0f172a" stroke-width="1.6" marker-end="url(#a9)"/>
+
+    <rect x="190" y="34" width="155" height="82" rx="7" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.6"/>
+    <text x="267" y="56" text-anchor="middle" font-size="10" font-weight="bold" fill="#0369a1">2. Interactive Check</text>
+    <text x="267" y="73" text-anchor="middle" font-size="8.6" fill="#0f172a">If not EMERGENCY &amp;</text>
+    <text x="267" y="86" text-anchor="middle" font-size="8.6" fill="#0f172a">missing context: ask</text>
+    <text x="267" y="99" text-anchor="middle" font-size="8.6" fill="#0f172a">ONE question at a time</text>
+
+    <line x1="345" y1="75" x2="377" y2="75" stroke="#0f172a" stroke-width="1.6" marker-end="url(#a9)"/>
+
+    <rect x="379" y="34" width="150" height="82" rx="7" fill="#fefce8" stroke="#ca8a04" stroke-width="1.6"/>
+    <text x="454" y="56" text-anchor="middle" font-size="10" font-weight="bold" fill="#854d0e">3. ML + Safety Floor</text>
+    <text x="454" y="73" text-anchor="middle" font-size="8.6" fill="#0f172a">Random Forest risk &amp;</text>
+    <text x="454" y="86" text-anchor="middle" font-size="8.6" fill="#0f172a">concern predictions;</text>
+    <text x="454" y="99" text-anchor="middle" font-size="8.6" fill="#0f172a">apply max(ML, override)</text>
+
+    <line x1="529" y1="75" x2="561" y2="75" stroke="#0f172a" stroke-width="1.6" marker-end="url(#a9)"/>
+
+    <rect x="563" y="34" width="142" height="82" rx="7" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+    <text x="634" y="56" text-anchor="middle" font-size="10" font-weight="bold" fill="#166534">4. Safe Output</text>
+    <text x="634" y="73" text-anchor="middle" font-size="8.6" fill="#0f172a">Minor guardian rule,</text>
+    <text x="634" y="86" text-anchor="middle" font-size="8.6" fill="#0f172a">India 112 advice,</text>
+    <text x="634" y="99" text-anchor="middle" font-size="8.6" fill="#0f172a">11-key JSON schema</text>
+
+    <defs>
+      <marker id="a9" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#0f172a"/></marker>
+    </defs>
+  </svg>
+  <div class="figure-caption">Figure 9.1: Safety-First Assessment &amp; Hybrid ML Decision Pipeline</div>
+</div>
+
+<div class="callout callout-warn">
+  <div class="callout-title">Six Hard Safety Rules Enforced in <code>assessor.py</code></div>
+  <ol>
+    <li><strong>Immediate Emergency Symptom Override:</strong> Any of <code>severe_difficulty_breathing</code>, <code>severe_chest_pain</code>, <code>fainting</code>, <code>confusion</code>, or <code>blue_grey_lips_or_face</code> immediately stops follow-up questions and sets <code>EMERGENCY</code>.</li>
+    <li><strong>Critical SpO2 Escalation:</strong> Reliable, symptomatic, or repeated <code>SpO2 &le; 90%</code> escalates to <code>EMERGENCY</code>; reliable or repeated <code>SpO2 &le; 92%</code> escalates to at least <code>HIGH_CONCERN</code>.</li>
+    <li><strong>Conservative Safety Floor:</strong> Even if the ML model predicts <code>LOW_CONCERN</code>, any <code>invalid</code> sensor or moderate-to-high symptom (<code>difficulty_breathing</code>, <code>chest_discomfort</code>, <code>dizziness_or_weakness</code>) raises the floor to <code>MODERATE_CONCERN</code>.</li>
+    <li><strong>Regional Emergency Number (India 112):</strong> When <code>region</code> is <code>India</code> (default), <code>EMERGENCY</code> advice explicitly says to call <strong>112</strong> or visit the nearest emergency department immediately without waiting for more readings.</li>
+    <li><strong>Minor Protection (&lt; 18 years):</strong> For patients under 18, recommendations explicitly advise involving a parent, guardian, or trusted adult immediately.</li>
+    <li><strong>Medication Prescription Refusal:</strong> When <code>medication_request</code> is true, the engine refuses to prescribe medicines, recommend antibiotics, or give dosages.</li>
+  </ol>
+</div>
+
+<h2>9.2 Multi-Turn Conversational Interview Walkthrough</h2>
+<p>
+  When <code>interactive=True</code>, <code>_next_interview_question()</code> gathers missing context gently by asking <strong>one clear question at a time</strong>. In the executed demo (<code>scripts/run_demo.py</code>) starting from raw vitals (<code>HR: 108</code>, <code>SpO2: 94.0%</code>, <code>Temp: 37.8 °C</code>):
+</p>
+<pre>Turn 1 (in_progress): "To evaluate your readings accurately, could you please share your age?" -> Answer: 29
+Turn 2 (in_progress): "What symptoms are you currently experiencing, if any...?" -> Answer: ["cough", "fever_or_chills"]
+Turn 3 (in_progress): "How long have you been experiencing these symptoms?" -> Answer: 36 hours
+Turn 4 (in_progress): "Do you have any existing medical conditions...?" -> Answer: []
+Turn 5 (in_progress): "Were these sensor readings taken while you were resting quietly...?" -> Answer: true
+Turn 6 (in_progress): "Are the MAX30100 finger sensor and DS18B20 temperature probe securely...?" -> Answer: true
+Turn 7 (in_progress): "Where and how is the DS18B20 temperature sensor currently attached...?" -> Answer: "skin_wrist"
+Turn 8 (in_progress): "Your SpO2 reading is slightly lower than typical. Could you warm your hand...?"
+Final Status (completed): risk_level = "MODERATE_CONCERN", urgency = "prompt", 3 preliminary concerns returned.</pre>
+
+<h2>9.3 Standard 11-Key JSON Output Schema</h2>
+<p>
+  Every completed or in-progress assessment returns the exact same 11 top-level keys so downstream mobile apps, dashboards, or tests can parse responses predictably: <code>assessment_status</code>, <code>risk_level</code>, <code>patient_summary</code>, <code>sensor_data</code>, <code>measurement_reliability</code>, <code>observations</code>, <code>possible_health_concerns</code> (always with <code>certainty: "not_determined"</code>), <code>recommendations</code>, <code>medical_attention</code> (<code>required</code>, <code>urgency</code>, <code>reason</code>), <code>follow_up_question</code>, and <code>disclaimer</code>.
+</p>
+
+<h2>9.4 Live Web Monitoring Dashboard Guide (<code>public/index.html</code>)</h2>
+<p>
+  Opening <code>http://localhost:5000</code> displays a dark-themed responsive dashboard with four clean sections:
+</p>
+<ul>
+  <li><strong>Top Vital Cards:</strong> Live Heart Rate (BPM), SpO2 (%), and Body Temperature (°C) refreshed every 3 seconds from <code>/api/vitals/latest</code>, along with device ID and last updated timestamp.</li>
+  <li><strong>Threshold Status &amp; Alerts Card:</strong> Green <em>Normal Vitals</em> badge or red alert badges (including <em>Finger not detected</em> when <code>fingerDetected</code> is false).</li>
+  <li><strong>ML Preliminary Health Assessment Card:</strong> Interactive inputs for Age, Resting State, DS18B20 Placement, and 8 symptom checkboxes, plus a button to trigger <code>POST /api/assessment</code> and display risk badges, sensor reliability badges, observations, concerns, recommendations, and clear error diagnostics if the backend needs restarting.</li>
+  <li><strong>Recent Readings Table:</strong> Last 10 uploads showing Time, Device, BPM, SpO2, Temp (°C), <strong>ML Risk</strong> badge, and Alerts.</li>
+</ul>
+
+<!-- ==================== CHAPTER 10 ==================== -->
+<div class="page-break"></div>
+<h1 class="chapter-title"><span class="chapter-label">Chapter 10</span>Testing, Random Fuzzing, Deployment Guide, Future Scope &amp; Glossary</h1>
+
+<h2>10.1 Detailed Verification &amp; Random Data Fuzz Results</h2>
+<p>
+  All modules across both repositories were verified using unit tests, a 200-case randomized stress test, and live Node-to-Python integration tests:
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Verification Suite</th>
+      <th>Tests Run &amp; Cases</th>
+      <th>Observed Result</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Python ML Unit Suite</strong><br/>(<code>python -m unittest discover -s tests -v</code>)</td>
+      <td>9 tests covering ML benchmark quality, emergency override with normal vitals, minor guardian advice, repeated low SpO2, invalid/missing sensors, post-exercise HR, 1-question interview, medication refusal, and <code>bridge.handle_request</code>.</td>
+      <td><strong>9 / 9 passed</strong> (<code>OK</code> in 32.442s)</td>
+    </tr>
+    <tr>
+      <td><strong>Random Payload Fuzz Test</strong><br/>(<code>test_random_data.py</code>)</td>
+      <td>200 random consultation payloads evaluated in both <code>interactive=False</code> and <code>interactive=True</code> modes (400 evaluations total), mixing normal, abnormal, out-of-bounds, and <code>None</code> vitals, random ages, placements, motion/cold hands, and random symptoms.</td>
+      <td><strong>0 / 400 schema or safety failures</strong><br/>Batch Risk: 103 Moderate, 46 High, 29 Low, 22 Emergency.<br/>Interactive: 163 in_progress, 37 completed.</td>
+    </tr>
+    <tr>
+      <td><strong>Node.js + Live ML Integration Suite</strong><br/>(<code>npm test</code> in <code>iot-healthcare/backend</code>)</td>
+      <td>5 tests covering payload normalization, threshold alerts, API key security (401/201/200), <code>buildMLPayload()</code> mapping, <code>POST /api/vitals</code> auto-ML attachment, <code>GET /api/assessment/health</code>, <code>GET /api/assessment/latest</code>, and <code>POST /api/assessment</code> (emergency override + dashboard payload).</td>
+      <td><strong>5 / 5 passed</strong> (<code>pass 5, fail 0</code> in 10.43s)</td>
+    </tr>
+    <tr>
+      <td><strong>Scenario Demo</strong> (<code>scripts/run_demo.py</code>)</td>
+      <td>8-turn conversational interview + normal-vitals chest pain override.</td>
+      <td><strong>Exited 0</strong> (<code>random_forest</code> loaded)</td>
+    </tr>
+  </tbody>
+</table>
+<div class="figure-caption" style="text-align:center; margin-top:-6px; margin-bottom:10px;">Table 10.1: Summary of All Executed Verification Suites</div>
+
+<h2>10.2 Step-by-Step Setup &amp; Troubleshooting Checklist</h2>
+<ol>
+  <li><strong>Train or Verify ML Artifacts:</strong> Inside <code>iot-health-assessment-ml</code>, ensure <code>artifacts/iot_health_model.joblib</code> exists (or run <code>python -m src.iot_health_ml.train</code>).</li>
+  <li><strong>Configure Backend Environment:</strong> In <code>iot-healthcare/backend/.env</code>, set <code>PORT=5000</code>, <code>MONGODB_URI</code>, <code>DEVICE_API_KEY</code>, and optionally <code>PYTHON_BIN=python</code> and <code>ML_PROJECT_DIR=../../iot-health-assessment-ml</code>.</li>
+  <li><strong>Install &amp; Start Backend:</strong> Run <code>npm install</code> (first time) and <code>npm start</code> inside <code>iot-healthcare/backend</code>. Confirm terminal prints <code>[db] Connected to MongoDB</code>, <code>[server] Listening on http://0.0.0.0:5000</code>, and <code>[ml] Model ready: random_forest</code>.</li>
+  <li><strong>Flash ESP32-C3 Firmware:</strong> Copy <code>secrets.example.h</code> to <code>secrets.h</code>, set 2.4 GHz Wi-Fi credentials and your PC's Wi-Fi IPv4 address (<code>ipconfig</code>), select <strong>ESP32C3 Dev Module</strong> + <strong>USB CDC On Boot: Enabled</strong>, and upload <code>esp32_c3_vitals.ino</code>.</li>
+  <li><strong>Common Fixes:</strong> If the ESP32-C3 prints HTTP <code>-1</code>, allow TCP port <code>5000</code> on private Wi-Fi in Windows Defender Firewall. If the browser reports HTTP 404 on <code>/api/assessment</code>, restart the Node.js server so updated routes load.</li>
+</ol>
+
+<h2>10.3 Conclusion &amp; Future Enhancements</h2>
+<p>
+  By combining clean 30-second embedded sensing on the ESP32-C3, reliable MongoDB-backed Express REST APIs, a persistent NDJSON bridge, sensor reliability scoring, high-recall Random Forest triage, and unbreakable clinical safety overrides, this project delivers an end-to-end IoT healthcare prototype that is accurate, responsive, and safe. Future improvements include adding interactive follow-up question dialogs directly in <code>index.html</code>, collecting clinically verified thermometer/oximeter reference data for fine-tuning, adding patient profile baselines, and attaching an onboard OLED + offline buffer to the ESP32-C3.
+</p>
+
+<!-- ==================== APPENDIX A ==================== -->
+<div class="page-break"></div>
+<h1 class="chapter-title"><span class="chapter-label">Appendix A</span>Easy Glossary of Technical &amp; Medical Terms</h1>
+<p>
+  For readers new to IoT hardware, web servers, or Machine Learning, Table A.1 explains every key term used in this report in plain everyday language.
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Term</th>
+      <th>Simple, Plain-English Meaning</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>BPM (Beats Per Minute)</strong></td><td>How many times your heart beats in one minute (normal adult resting range is 60–100 BPM).</td></tr>
+    <tr><td><strong>SpO2 (%)</strong></td><td>Blood oxygen saturation percentage—how much oxygen your blood is carrying (healthy values are typically 95–100%).</td></tr>
+    <tr><td><strong>PPG (Photoplethysmography)</strong></td><td>Shining harmless red and infrared light into skin to detect pulse waves and blood oxygen levels.</td></tr>
+    <tr><td><strong>I2C Bus</strong></td><td>A two-wire communication system (SDA for data, SCL for clock) used by the ESP32-C3 to talk to the MAX30100.</td></tr>
+    <tr><td><strong>1-Wire Protocol</strong></td><td>A communication method used by the DS18B20 temperature probe that sends digital data over a single wire.</td></tr>
+    <tr><td><strong>Non-Blocking Code</strong></td><td>Programming with timers (<code>millis()</code>) instead of <code>delay()</code> pauses, so multiple tasks run smoothly without freezing.</td></tr>
+    <tr><td><strong>REST API</strong></td><td>A standard web interface allowing devices and browsers to send or request JSON data using URLs like <code>/api/vitals</code>.</td></tr>
+    <tr><td><strong>MongoDB &amp; Mongoose</strong></td><td>A cloud database (MongoDB Atlas) and Node.js helper library (Mongoose) that saves and searches JSON-like health records.</td></tr>
+    <tr><td><strong>NDJSON Bridge</strong></td><td>Newline-Delimited JSON: sending one complete JSON object per text line between Node.js and Python.</td></tr>
+    <tr><td><strong>Sensor Reliability</strong></td><td>Grading whether a reading can be trusted (<code>reliable</code>), needs rechecking (<code>uncertain</code>), or is broken/missing (<code>invalid</code>).</td></tr>
+    <tr><td><strong>Feature Engineering</strong></td><td>Turning raw measurements into meaningful clinical clues (like "how many degrees above fever threshold").</td></tr>
+    <tr><td><strong>Random Forest</strong></td><td>A Machine Learning method that combines votes from hundreds of decision trees to make stable, accurate predictions.</td></tr>
+    <tr><td><strong>Recall (Sensitivity)</strong></td><td>Out of all real emergencies, the percentage the AI correctly caught (1.00 = 100% caught, zero missed).</td></tr>
+    <tr><td><strong>Safety Override</strong></td><td>A strict rule that forces emergency advice for dangerous symptoms (like severe chest pain) regardless of sensor numbers.</td></tr>
+    <tr><td><strong>Triage</strong></td><td>Sorting health situations by urgency (Routine, Prompt, Urgent, Emergency) so critical cases get help first.</td></tr>
+  </tbody>
+</table>
+
+<!-- ==================== APPENDIX B ==================== -->
+<div class="page-break"></div>
+<h1 class="chapter-title"><span class="chapter-label">Appendix B</span>Real Sample Assessment Outputs (Walkthroughs)</h1>
+<p>
+  To make it easy to see how the complete system responds in practice, below are three actual verified outputs generated by the connected ML assessment engine.
+</p>
+
+<h2>Case B.1: Healthy Resting Adult (<code>LOW_CONCERN</code>)</h2>
+<p>
+  <strong>Scenario:</strong> A 30-year-old resting quietly with properly positioned sensors (<code>axillary</code> temperature placement), <code>85 BPM</code>, <code>98% SpO2</code>, <code>36.8 °C</code>, and no symptoms.
+</p>
+<pre>{
+  "assessment_status": "completed",
+  "risk_level": "LOW_CONCERN",
+  "measurement_reliability": {
+    "heart_rate": "reliable",
+    "spo2": "reliable",
+    "temperature": "reliable"
+  },
+  "observations": [
+    "Heart rate is 85 BPM (while resting), within the typical resting range of 60-100 BPM.",
+    "SpO2 reading is 98.0% (reliability: reliable).",
+    "DS18B20 contact temperature is 36.8 °C (placement: axillary; reliability: reliable). Contact sensor readings do not directly equal core body temperature.",
+    "No active symptoms reported in the current consultation input."
+  ],
+  "possible_health_concerns": [],
+  "recommendations": [
+    "Continue routine rest and symptom monitoring; seek medical advice if new or worsening symptoms develop.",
+    "Rest adequately, stay well hydrated with water, and avoid strenuous physical exertion while unwell."
+  ],
+  "medical_attention": {
+    "required": false,
+    "urgency": "routine",
+    "reason": "No urgent warning signs identified in available data; continue routine monitoring and consult a doctor if symptoms arise."
+  }
+}</pre>
+
+<h2>Case B.2: Cough &amp; Fever with Wrist Probe (<code>MODERATE_CONCERN</code>)</h2>
+<p>
+  <strong>Scenario:</strong> A 29-year-old resting with <code>108 BPM</code>, borderline <code>94.0% SpO2</code>, <code>37.8 °C</code> measured on <code>skin_wrist</code>, reporting cough and fever/chills for 36 hours. Notice how the system marks skin temperature as <code>uncertain</code> and recommends confirming fever with a medical thermometer.
+</p>
+<pre>{
+  "assessment_status": "completed",
+  "risk_level": "MODERATE_CONCERN",
+  "measurement_reliability": {
+    "heart_rate": "reliable",
+    "spo2": "reliable",
+    "temperature": "uncertain"
+  },
+  "possible_health_concerns": [
+    { "name": "Possible respiratory infection or airway irritation", "certainty": "not_determined" },
+    { "name": "Possible febrile or infectious process", "certainty": "not_determined" },
+    { "name": "Insufficient information to assess reliably due to sensor placement or signal instability", "certainty": "not_determined" }
+  ],
+  "recommendations": [
+    "Schedule a consultation with a qualified healthcare professional to evaluate your symptoms and measurements.",
+    "Rest adequately, stay well hydrated with water, and avoid strenuous physical exertion while unwell.",
+    "To recheck SpO2 on the MAX30100 sensor, warm your hand, sit quietly without moving your finger, verify sensor contact, and repeat the measurement.",
+    "Confirm suspected fever using a calibrated clinical thermometer rather than relying solely on the DS18B20 contact reading."
+  ],
+  "medical_attention": {
+    "required": true,
+    "urgency": "prompt",
+    "reason": "Symptoms, sensor reliability limitations, or borderline measurements warrant medical consultation."
+  }
+}</pre>
+
+<h2>Case B.3: Emergency Symptom Override Despite Normal Vitals (<code>EMERGENCY</code>)</h2>
+<p>
+  <strong>Scenario:</strong> A 54-year-old in India with completely normal sensor numbers (<code>78 BPM</code>, <code>98.0% SpO2</code>, <code>36.7 °C</code>) reports <code>severe_chest_pain</code>. The safety override immediately classifies the situation as <code>EMERGENCY</code> and directs them to call <code>112</code>.
+</p>
+<pre>{
+  "assessment_status": "completed",
+  "risk_level": "EMERGENCY",
+  "measurement_reliability": {
+    "heart_rate": "reliable",
+    "spo2": "reliable",
+    "temperature": "reliable"
+  },
+  "possible_health_concerns": [
+    { "name": "Further medical evaluation recommended: chest or cardiac-related symptom", "certainty": "not_determined" }
+  ],
+  "recommendations": [
+    "Seek emergency medical assistance immediately. In India, call 112 or go to the nearest emergency department without waiting for more sensor readings.",
+    "Do not drive yourself; stay with someone while awaiting emergency medical help."
+  ],
+  "medical_attention": {
+    "required": true,
+    "urgency": "emergency",
+    "reason": "Immediate red-flag symptom(s) reported: severe or persistent chest pain."
+  },
+  "follow_up_question": null
+}</pre>
+
+</body>
+</html>

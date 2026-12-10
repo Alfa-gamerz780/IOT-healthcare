@@ -1,0 +1,265 @@
+{
+  "dataset_size": 3600,
+  "train_size": 2880,
+  "test_size": 720,
+  "class_distribution": {
+    "LOW_CONCERN": 1358,
+    "MODERATE_CONCERN": 1249,
+    "HIGH_CONCERN": 429,
+    "EMERGENCY": 564
+  },
+  "selected_risk_model": "random_forest",
+  "candidate_models": {
+    "logistic_regression": {
+      "cv_macro_f1_mean": 0.9376,
+      "cv_macro_f1_std": 0.0041,
+      "test_macro_f1": 0.9514,
+      "test_emergency_recall": 1.0,
+      "test_high_concern_recall": 1.0,
+      "selection_score": 0.9757,
+      "confusion_matrix_labels": [
+        "LOW_CONCERN",
+        "MODERATE_CONCERN",
+        "HIGH_CONCERN",
+        "EMERGENCY"
+      ],
+      "confusion_matrix": [
+        [
+          257,
+          14,
+          0,
+          0
+        ],
+        [
+          11,
+          226,
+          13,
+          0
+        ],
+        [
+          0,
+          0,
+          86,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          113
+        ]
+      ],
+      "classification_report": {
+        "LOW_CONCERN": {
+          "precision": 0.9589552238805971,
+          "recall": 0.948339483394834,
+          "f1-score": 0.9536178107606679,
+          "support": 271.0
+        },
+        "MODERATE_CONCERN": {
+          "precision": 0.9416666666666667,
+          "recall": 0.904,
+          "f1-score": 0.9224489795918367,
+          "support": 250.0
+        },
+        "HIGH_CONCERN": {
+          "precision": 0.8686868686868687,
+          "recall": 1.0,
+          "f1-score": 0.9297297297297298,
+          "support": 86.0
+        },
+        "EMERGENCY": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 113.0
+        },
+        "accuracy": 0.9472222222222222,
+        "macro avg": {
+          "precision": 0.942327189808533,
+          "recall": 0.9630848708487085,
+          "f1-score": 0.9514491300205585,
+          "support": 720.0
+        },
+        "weighted avg": {
+          "precision": 0.9486119486741376,
+          "recall": 0.9472222222222222,
+          "f1-score": 0.9472214282928569,
+          "support": 720.0
+        }
+      }
+    },
+    "random_forest": {
+      "cv_macro_f1_mean": 0.9764,
+      "cv_macro_f1_std": 0.005,
+      "test_macro_f1": 0.9865,
+      "test_emergency_recall": 1.0,
+      "test_high_concern_recall": 1.0,
+      "selection_score": 0.9933,
+      "confusion_matrix_labels": [
+        "LOW_CONCERN",
+        "MODERATE_CONCERN",
+        "HIGH_CONCERN",
+        "EMERGENCY"
+      ],
+      "confusion_matrix": [
+        [
+          265,
+          6,
+          0,
+          0
+        ],
+        [
+          6,
+          243,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          86,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          113
+        ]
+      ],
+      "classification_report": {
+        "LOW_CONCERN": {
+          "precision": 0.977859778597786,
+          "recall": 0.977859778597786,
+          "f1-score": 0.977859778597786,
+          "support": 271.0
+        },
+        "MODERATE_CONCERN": {
+          "precision": 0.9759036144578314,
+          "recall": 0.972,
+          "f1-score": 0.9739478957915831,
+          "support": 250.0
+        },
+        "HIGH_CONCERN": {
+          "precision": 0.9885057471264368,
+          "recall": 1.0,
+          "f1-score": 0.9942196531791907,
+          "support": 86.0
+        },
+        "EMERGENCY": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 113.0
+        },
+        "accuracy": 0.9819444444444444,
+        "macro avg": {
+          "precision": 0.9855672850455135,
+          "recall": 0.9874649446494465,
+          "f1-score": 0.98650683189214,
+          "support": 720.0
+        },
+        "weighted avg": {
+          "precision": 0.9819269414824048,
+          "recall": 0.9819444444444444,
+          "f1-score": 0.9819303668351475,
+          "support": 720.0
+        }
+      }
+    },
+    "hist_gradient_boosting": {
+      "cv_macro_f1_mean": 0.9934,
+      "cv_macro_f1_std": 0.0032,
+      "test_macro_f1": 0.9931,
+      "test_emergency_recall": 1.0,
+      "test_high_concern_recall": 0.9651,
+      "selection_score": 0.9913,
+      "confusion_matrix_labels": [
+        "LOW_CONCERN",
+        "MODERATE_CONCERN",
+        "HIGH_CONCERN",
+        "EMERGENCY"
+      ],
+      "confusion_matrix": [
+        [
+          271,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          249,
+          0,
+          0
+        ],
+        [
+          0,
+          3,
+          83,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          113
+        ]
+      ],
+      "classification_report": {
+        "LOW_CONCERN": {
+          "precision": 0.9963235294117647,
+          "recall": 1.0,
+          "f1-score": 0.998158379373849,
+          "support": 271.0
+        },
+        "MODERATE_CONCERN": {
+          "precision": 0.9880952380952381,
+          "recall": 0.996,
+          "f1-score": 0.9920318725099602,
+          "support": 250.0
+        },
+        "HIGH_CONCERN": {
+          "precision": 1.0,
+          "recall": 0.9651162790697675,
+          "f1-score": 0.9822485207100592,
+          "support": 86.0
+        },
+        "EMERGENCY": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 113.0
+        },
+        "accuracy": 0.9944444444444445,
+        "macro avg": {
+          "precision": 0.9961046918767507,
+          "recall": 0.9902790697674418,
+          "f1-score": 0.9931096931484671,
+          "support": 720.0
+        },
+        "weighted avg": {
+          "precision": 0.9944826194366636,
+          "recall": 0.9944444444444445,
+          "f1-score": 0.9944198079428725,
+          "support": 720.0
+        }
+      }
+    }
+  },
+  "concern_model_metrics": {
+    "micro_f1": 0.9996,
+    "macro_f1": 0.9995,
+    "labels": [
+      "possible_respiratory_illness",
+      "possible_hypoxemia_or_breathing_impairment",
+      "possible_febrile_illness",
+      "possible_cardiovascular_or_chest_concern",
+      "possible_autonomic_or_exertional_tachycardia",
+      "possible_dehydration_or_general_fatigue",
+      "sensor_artifact_or_unreliable_measurement"
+    ]
+  },
+  "model_artifact_path": "C:\\Users\\Saurabh Enterprises\\.gemini\\antigravity\\scratch\\iot-health-assessment-ml\\artifacts\\iot_health_model.joblib"
+}

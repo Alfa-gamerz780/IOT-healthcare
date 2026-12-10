@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IoT Healthcare Monitor</title>
+    <link rel="stylesheet" href="index.css">
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>IoT Healthcare Monitor</h1>
+        <div class="status" id="statusText">Waiting for readings...</div>
+      </header>
+
+      <div class="grid">
+        <div class="card">
+          <div class="label">Heart Rate</div>
+          <div class="value"><span id="bpmVal">--</span> <span class="unit">BPM</span></div>
+        </div>
+        <div class="card">
+          <div class="label">Blood Oxygen (SpO2)</div>
+          <div class="value"><span id="spo2Val">--</span> <span class="unit">%</span></div>
+        </div>
+        <div class="card">
+          <div class="label">Body Temperature</div>
+          <div class="value"><span id="tempVal">--</span> <span class="unit">°C</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label">Threshold Status & Alerts</div>
+        <div id="alertsContainer"><span class="badge badge-ok">No data yet</span></div>
+      </div>
+
+      <div class="card">
+        <h2>ML Preliminary Health Assessment</h2>
+        <div class="form-row">
+          <label class="field">
+            Age (years)
+            <input id="ageInput" type="number" min="1" max="120" placeholder="e.g. 28" />
+          </label>
+          <label class="field">
+            Resting State
+            <select id="restingInput">
+              <option value="true">Resting quietly</option>
+              <option value="false">Recent activity / not resting</option>
+            </select>
+          </label>
+          <label class="field">
+            DS18B20 Placement
+            <select id="placementInput">
+              <option value="skin_wrist">Skin (Wrist)</option>
+              <option value="skin_forehead">Skin (Forehead)</option>
+              <option value="axillary">Axillary (Underarm)</option>
+              <option value="oral_probe_cover">Oral Probe Cover</option>
+              <option value="unknown">Unknown</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="label">Reported Symptoms (optional)</div>
+        <div class="symptoms-box" id="symptomsBox">
+          <label><input type="checkbox" value="fever_or_chills" /> Fever / Chills</label>
+          <label><input type="checkbox" value="cough" /> Cough</label>
+          <label><input type="checkbox" value="sore_throat" /> Sore Throat</label>
+          <label><input type="checkbox" value="headache" /> Headache</label>
+          <label><input type="checkbox" value="dizziness_or_weakness" /> Dizziness / Weakness</label>
+          <label><input type="checkbox" value="difficulty_breathing" /> Difficulty Breathing</label>
+          <label><input type="checkbox" value="chest_discomfort" /> Chest Discomfort</label>
+          <label><input type="checkbox" value="severe_chest_pain" /> Severe Chest Pain</label>
+        </div>
+
+        <button id="assessBtn" type="button">Run ML Assessment on Latest Vitals</button>
+
+        <div id="mlResult" style="margin-top: 16px;">
+          <div class="status">No ML assessment run yet.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label">Recent Readings</div>
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Device</th>
+              <th>BPM</th>
+              <th>SpO2</th>
+              <th>Temp (°C)</th>
+              <th>ML Risk</th>
+              <th>Alerts</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <script>
+      let latestReading = null;
+      let userTriggeredAssessment = false;
+
+      function riskBadgeClass(risk) {
+        if (risk === 'LOW_CONCERN') return 'badge-ok';
+        if (risk === 'MODERATE_CONCERN') return 'badge-moderate';
+        if (risk === 'HIGH_CONCERN') return 'badge-high';
+        return 'badge-warn';
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;');
+      }
+
+      function renderAssessment(assessment) {
+        const el = document.getElementById('mlResult');
+        if (!assessment) {
+          el.innerHTML = '<div class="status">No ML assessment available yet.</div>';
+          return;
+        }
+        const rel = assessment.measurement_reliability || {};
+        const obs = (assessment.observations || []).map((o) => `<li>${escapeHtml(o)}</li>`).join('');
+        const concerns = (assessment.possible_health_concerns || [])
+          .map((c) => `<li><strong>${escapeHtml(c.name)}</strong>: ${escapeHtml(c.reason)}</li>`)
+          .join('');
+        const recs = (assessment.recommendations || []).map((r) => `<li>${escapeHtml(r)}</li>`).join('');
+
+        el.innerHTML = `
+          <div style="margin-bottom: 10px;">
+            <span class="badge ${riskBadgeClass(assessment.risk_level)}">${escapeHtml(assessment.risk_level)}</span>
+            <span class="badge badge-info">Urgency: ${escapeHtml(assessment.medical_attention?.urgency ?? 'unknown')}</span>
+            <span class="badge badge-info">HR: ${escapeHtml(rel.heart_rate ?? 'unknown')}</span>
+            <span class="badge badge-info">SpO2: ${escapeHtml(rel.spo2 ?? 'unknown')}</span>
+            <span class="badge badge-info">Temp: ${escapeHtml(rel.temperature ?? 'unknown')}</span>
+          </div>
+          <div class="label">Observations</div>
+          <ul class="clean">${obs}</ul>
+          ${concerns ? `<div class="label">Possible Health Concerns (Preliminary)</div><ul class="clean">${concerns}</ul>` : ''}
+          <div class="label">Recommendations</div>
+          <ul class="clean">${recs}</ul>
+          <div class="disclaimer">${escapeHtml(assessment.disclaimer || '')}</div>
+        `;
+      }
+
+      async function runManualAssessment() {
+        const btn = document.getElementById('assessBtn');
+        btn.disabled = true;
+        btn.textContent = 'Running ML Assessment...';
+        userTriggeredAssessment = true;
+        try {
+          const ageRaw = document.getElementById('ageInput').value;
+          const symptoms = Array.from(document.querySelectorAll('#symptomsBox input:checked')).map((i) => i.value);
+          const payload = {
+            deviceId: latestReading?.deviceId,
+            age: ageRaw ? Number(ageRaw) : undefined,
+            is_resting: document.getElementById('restingInput').value === 'true',
+            temperature_sensor_placement: document.getElementById('placementInput').value,
+            reported_symptoms: symptoms,
+            existing_conditions: [],
+            interactive: false,
+          };
+          const res = await fetch('/api/assessment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const rawText = await res.text();
+          let data = null;
+          try {
+            data = rawText ? JSON.parse(rawText) : null;
+          } catch {
+            data = null;
+          }
+          if (!res.ok || !data?.ok) {
+            const msg =
+              data?.error ||
+              (res.status === 404
+                ? 'ML endpoint (/api/assessment) not found — restart the backend server (npm start).'
+                : `ML assessment failed (HTTP ${res.status}).`);
+            document.getElementById('mlResult').innerHTML =
+              `<span class="badge badge-warn">${escapeHtml(msg)}</span>`;
+            return;
+          }
+          renderAssessment(data.assessment);
+        } catch (err) {
+          document.getElementById('mlResult').innerHTML =
+            `<span class="badge badge-warn">ML assessment error: ${escapeHtml(err?.message || 'Network or server failure')}</span>`;
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Run ML Assessment on Latest Vitals';
+        }
+      }
+
+      document.getElementById('assessBtn').addEventListener('click', runManualAssessment);
+
+      async function refresh() {
+        try {
+          const [latestRes, histRes] = await Promise.all([
+            fetch('/api/vitals/latest'),
+            fetch('/api/vitals/history?limit=10')
+          ]);
+
+          if (latestRes.ok) {
+            const { reading } = await latestRes.json();
+            latestReading = reading;
+            document.getElementById('bpmVal').textContent = reading.bpm ?? '--';
+            document.getElementById('spo2Val').textContent = reading.spo2 ?? '--';
+            document.getElementById('tempVal').textContent = reading.tempC ?? '--';
+            document.getElementById('statusText').textContent =
+              `Device: ${reading.deviceId} • Updated ${new Date(reading.recordedAt).toLocaleTimeString()}`;
+
+            const alertsEl = document.getElementById('alertsContainer');
+            if (!reading.fingerDetected) {
+              alertsEl.innerHTML = '<span class="badge badge-warn">Finger not detected</span>';
+            } else if (reading.alerts && reading.alerts.length > 0) {
+              alertsEl.innerHTML = reading.alerts
+                .map((a) => `<span class="badge badge-warn">${escapeHtml(a)}</span>`)
+                .join('');
+            } else {
+              alertsEl.innerHTML = '<span class="badge badge-ok">Normal Vitals</span>';
+            }
+
+            if (!userTriggeredAssessment && reading.mlAssessment) {
+              renderAssessment(reading.mlAssessment);
+            }
+          }
+
+          if (histRes.ok) {
+            const { readings } = await histRes.json();
+            const tbody = document.getElementById('historyBody');
+            tbody.innerHTML = [...readings]
+              .reverse()
+              .map(
+                (r) => `<tr>
+                  <td>${new Date(r.recordedAt).toLocaleTimeString()}</td>
+                  <td>${escapeHtml(r.deviceId)}</td>
+                  <td>${r.bpm ?? '--'}</td>
+                  <td>${r.spo2 ?? '--'}</td>
+                  <td>${r.tempC ?? '--'}</td>
+                  <td>${r.mlRiskLevel ? `<span class="badge ${riskBadgeClass(r.mlRiskLevel)}">${escapeHtml(r.mlRiskLevel)}</span>` : '--'}</td>
+                  <td>${r.alerts?.length ? escapeHtml(r.alerts.join(', ')) : 'OK'}</td>
+                </tr>`
+              )
+              .join('');
+          }
+        } catch (err) {
+          document.getElementById('statusText').textContent = 'Connection error';
+        }
+      }
+
+      refresh();
+      setInterval(refresh, 3000);
+    </script>
+  </body>
+</html>
