@@ -108,7 +108,7 @@ def assess_sensor_reliability(payload: dict[str, Any]) -> ReliabilityReport:
     # and never automatically represents core body temperature.
     if not _in_bounds(temp, "temperature_celsius"):
         temp_rel = "invalid"
-        notes.append("DS18B20 temperature reading is missing or outside plausible sensor bounds.")
+        notes.append("DS18B20 temperature reading is missing or outside plausible sensor bounds (15.0-45.0 °C).")
     elif temp_placement in ("unknown", "ambient_or_loose") or sensor_positioned is False:
         temp_rel = "uncertain"
         notes.append(
@@ -119,8 +119,13 @@ def assess_sensor_reliability(payload: dict[str, Any]) -> ReliabilityReport:
         notes.append(
             "Surface skin temperature from DS18B20 may read lower than core body temperature; confirm suspected fever with a medical thermometer."
         )
+    elif float(temp) < 30.0:
+        temp_rel = "uncertain"
+        notes.append(
+            "DS18B20 temperature is below 30.0 °C, which likely reflects ambient/loose probe contact or severe hypothermia; confirm with a clinical thermometer."
+        )
     else:
-        # axillary or oral_probe_cover with proper positioning
+        # axillary or oral_probe_cover with proper positioning and physiological range
         temp_rel = "reliable"
 
     return ReliabilityReport(

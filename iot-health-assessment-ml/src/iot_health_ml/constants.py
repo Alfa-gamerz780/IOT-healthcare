@@ -167,7 +167,7 @@ CONCERN_DETAILS = {
 SENSOR_BOUNDS = {
     "heart_rate_bpm": (25.0, 240.0),
     "spo2_percent": (50.0, 100.0),
-    "temperature_celsius": (25.0, 44.0),
+    "temperature_celsius": (15.0, 45.0),
 }
 
 # Valid placement modes for DS18B20 temperature sensor

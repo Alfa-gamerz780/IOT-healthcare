@@ -57,12 +57,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.once:
         raw = sys.stdin.read().strip()
         if not raw:
-            print(json.dumps({"ok": False, "error": "Empty stdin"}), flush=True)
+            print(json.dumps({"id": None, "ok": False, "error": "Empty stdin"}), flush=True)
             return 1
         try:
             req = json.loads(raw)
         except json.JSONDecodeError as exc:
-            print(json.dumps({"ok": False, "error": f"Invalid JSON: {exc}"}), flush=True)
+            print(json.dumps({"id": None, "ok": False, "error": f"Invalid JSON: {exc}"}), flush=True)
+            return 1
+        if not isinstance(req, dict):
+            print(json.dumps({"id": None, "ok": False, "error": "Request must be a JSON object"}), flush=True)
             return 1
         resp = handle_request(assessor, req)
         print(json.dumps(resp), flush=True)
@@ -73,13 +76,15 @@ def main(argv: list[str] | None = None) -> int:
         stripped = line.strip()
         if not stripped:
             continue
+        req_id = None
         try:
             req = json.loads(stripped)
             if not isinstance(req, dict):
                 raise ValueError("Request must be a JSON object")
+            req_id = req.get("id")
             resp = handle_request(assessor, req)
         except Exception as exc:  # noqa: BLE001
-            resp = {"ok": False, "error": str(exc)}
+            resp = {"id": req_id, "ok": False, "error": str(exc)}
         print(json.dumps(resp), flush=True)
 
     return 0

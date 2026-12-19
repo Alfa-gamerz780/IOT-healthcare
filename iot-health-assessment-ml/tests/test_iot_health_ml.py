@@ -245,6 +245,28 @@ class IoTHealthMLTests(unittest.TestCase):
         self.assertIn("cannot prescribe", joined_recs)
         self.assertNotIn("mg", joined_recs)
 
+    def test_low_ambient_temperature_bounds_aligned_as_uncertain(self) -> None:
+        payload = {
+            "age": 30,
+            "heart_rate_bpm": 76,
+            "spo2_percent": 98.0,
+            "temperature_celsius": 18.5,
+            "is_resting": True,
+            "sensor_properly_positioned": True,
+            "temperature_sensor_placement": "axillary",
+            "reported_symptoms": [],
+            "existing_conditions": [],
+        }
+        rel = assess_sensor_reliability(payload)
+        self.assertEqual(rel.temperature, "uncertain")
+        res = self.assessor.assess(payload, interactive=False)
+        self._assert_valid_schema(res)
+        self.assertIn("30.0", " ".join(res["observations"]))
+
+        # Outside 15-45 C must still be marked invalid
+        out_of_bounds = {**payload, "temperature_celsius": 12.0}
+        self.assertEqual(assess_sensor_reliability(out_of_bounds).temperature, "invalid")
+
     def test_bridge_handle_request_health_and_assess(self) -> None:
         health_resp = handle_request(self.assessor, {"id": "h1", "action": "health"})
         self.assertTrue(health_resp["ok"])
@@ -272,6 +294,36 @@ class IoTHealthMLTests(unittest.TestCase):
         self.assertTrue(assess_resp["ok"])
         self.assertEqual(assess_resp["id"], "a1")
         self._assert_valid_schema(assess_resp["assessment"])
+
+    def test_bridge_ndjson_error_correlation_includes_id(self) -> None:
+        import subprocess
+
+        model_path = self.artifact_dir / "iot_health_model.joblib"
+        stdin_data = (
+            "{bad json\n"
+            + json.dumps({"id": "bad-payload-1", "action": "assess", "payload": "not-a-dict"})
+            + "\n"
+            + json.dumps({"id": "ok-1", "action": "health"})
+            + "\n"
+        )
+        proc = subprocess.run(
+            [sys.executable, "-u", "-m", "src.iot_health_ml.bridge", "--model", str(model_path)],
+            cwd=str(PROJECT_ROOT),
+            input=stdin_data,
+            text=True,
+            capture_output=True,
+            timeout=30,
+            check=True,
+        )
+        lines = [json.loads(line) for line in proc.stdout.strip().splitlines() if line.strip()]
+        self.assertEqual(len(lines), 3)
+        self.assertFalse(lines[0]["ok"])
+        self.assertIn("id", lines[0])
+        self.assertIsNone(lines[0]["id"])
+        self.assertFalse(lines[1]["ok"])
+        self.assertEqual(lines[1]["id"], "bad-payload-1")
+        self.assertTrue(lines[2]["ok"])
+        self.assertEqual(lines[2]["id"], "ok-1")
 
 
 if __name__ == "__main__":

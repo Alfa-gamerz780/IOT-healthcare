@@ -8,6 +8,13 @@ const readingSchema = new mongoose.Schema(
       trim: true,
       maxlength: 64,
     },
+    testId: {
+      type: String,
+      default: null,
+      trim: true,
+      maxlength: 80,
+      index: true,
+    },
     bpm: {
       type: Number,
       default: null,
@@ -41,6 +48,10 @@ const readingSchema = new mongoose.Schema(
     },
     mlAssessment: {
       type: mongoose.Schema.Types.Mixed,
+      default: null,
+    },
+    mlAssessedAt: {
+      type: Date,
       default: null,
     },
     recordedAt: {

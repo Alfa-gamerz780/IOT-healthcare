@@ -10,31 +10,103 @@
     <div class="container">
       <header>
         <h1>IoT Healthcare Monitor</h1>
-        <div class="status" id="statusText">Waiting for readings...</div>
+        <div class="status" id="statusText">Connect API key and ESP32 device to start</div>
       </header>
+
+      <div class="card auth-bar">
+        <span class="label" style="margin: 0;">API Key</span>
+        <input id="apiKeyInput" type="password" placeholder="Enter DASHBOARD_API_KEY or DEVICE_API_KEY" autocomplete="off" />
+        <button id="saveKeyBtn" type="button">Connect</button>
+        <div class="status" id="authStatus">Key not set</div>
+      </div>
+
+      <div class="card control-card">
+        <div class="control-top">
+          <div>
+            <h2>Device Control &amp; Vital Test</h2>
+            <div class="device-badges">
+              <span id="deviceConnBadge" class="badge badge-muted">Waiting for ESP32...</span>
+              <span id="maxBadge" class="badge badge-muted">MAX30100: --</span>
+              <span id="dsBadge" class="badge badge-muted">DS18B20: --</span>
+            </div>
+          </div>
+          <div class="control-actions">
+            <select id="deviceSelect" aria-label="Select ESP32 device">
+              <option value="">No device connected</option>
+            </select>
+            <button id="startTestBtn" type="button" disabled>Start Vital Test</button>
+            <button id="cancelTestBtn" type="button" class="btn-secondary" hidden>Cancel</button>
+          </div>
+        </div>
+        <div class="progress-wrap" id="progressWrap" hidden>
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <div class="status" id="testStatusText" style="margin-top: 10px;">
+          Power on the ESP32-C3 and wait for it to connect. No automatic test will run until you press Start Vital Test.
+        </div>
+      </div>
+
+      <section class="card sensor-section" id="sensorStatusSection" hidden>
+        <div class="sensor-section-header">
+          <div>
+            <h2>Connected ESP32 Sensors</h2>
+            <div class="status" id="sensorSectionMeta">Checking active sensors...</div>
+          </div>
+          <span id="sensorSummaryBadge" class="badge badge-muted">0 / 2 Active</span>
+        </div>
+        <div class="sensor-grid">
+          <div class="sensor-tile" id="maxSensorTile">
+            <div class="sensor-tile-head">
+              <div class="sensor-title-wrap">
+                <span class="status-dot" id="maxSensorDot"></span>
+                <div>
+                  <div class="sensor-name">MAX30100</div>
+                  <div class="sensor-sub">Heart Rate &amp; SpO2 • I2C GPIO 8/9 (0x57)</div>
+                </div>
+              </div>
+              <span class="badge badge-muted" id="maxSensorState">Checking...</span>
+            </div>
+            <div class="sensor-desc" id="maxSensorDesc">Waiting for sensor report from ESP32...</div>
+          </div>
+
+          <div class="sensor-tile" id="dsSensorTile">
+            <div class="sensor-tile-head">
+              <div class="sensor-title-wrap">
+                <span class="status-dot" id="dsSensorDot"></span>
+                <div>
+                  <div class="sensor-name">DS18B20</div>
+                  <div class="sensor-sub">Body Temperature • 1-Wire GPIO 4</div>
+                </div>
+              </div>
+              <span class="badge badge-muted" id="dsSensorState">Checking...</span>
+            </div>
+            <div class="sensor-desc" id="dsSensorDesc">Waiting for sensor report from ESP32...</div>
+          </div>
+        </div>
+      </section>
 
       <div class="grid">
         <div class="card">
-          <div class="label">Heart Rate</div>
+          <div class="label">Current Test — Heart Rate</div>
           <div class="value"><span id="bpmVal">--</span> <span class="unit">BPM</span></div>
         </div>
         <div class="card">
-          <div class="label">Blood Oxygen (SpO2)</div>
+          <div class="label">Current Test — Blood Oxygen (SpO2)</div>
           <div class="value"><span id="spo2Val">--</span> <span class="unit">%</span></div>
         </div>
         <div class="card">
-          <div class="label">Body Temperature</div>
+          <div class="label">Current Test — Body Temperature</div>
           <div class="value"><span id="tempVal">--</span> <span class="unit">°C</span></div>
         </div>
       </div>
 
       <div class="card" id="t-card">
-        <div class="label">Threshold Status & Alerts</div>
-        <div id="alertsContainer"><span class="badge badge-ok">No data yet</span></div>
+        <div class="label" style="margin-bottom: 0;">Current Test — Threshold Status &amp; Alerts</div>
+        <div id="alertsContainer"><span class="badge badge-muted">No current test yet</span></div>
       </div>
 
       <div class="card">
-        <h2>ML Preliminary Health Assessment</h2>
+        <h2>Current Test — ML Preliminary Health Assessment</h2>
         <div class="form-row">
           <label class="field">
             Age (years)
@@ -71,15 +143,15 @@
           <label><input type="checkbox" value="severe_chest_pain" /> Severe Chest Pain</label>
         </div>
 
-        <button id="assessBtn" type="button">Run ML Assessment on Latest Vitals</button>
+        <button id="assessBtn" type="button" disabled>Run ML Assessment on Current Test</button>
 
         <div id="mlResult" style="margin-top: 16px;">
-          <div class="status">No ML assessment run yet.</div>
+          <div class="status">Run a vital test first to view its ML assessment. Old readings are listed in Old Records below.</div>
         </div>
       </div>
 
       <div class="card" id="tab-card">
-        <div class="label">Recent Readings</div>
+        <div class="label">Old Records (Saved History)</div>
         <table>
           <thead>
             <tr>
@@ -92,14 +164,35 @@
               <th>Alerts</th>
             </tr>
           </thead>
-          <tbody id="historyBody"></tbody>
+          <tbody id="historyBody">
+            <tr><td colspan="7" class="status">No records loaded yet.</td></tr>
+          </tbody>
         </table>
       </div>
     </div>
 
     <script>
-      let latestReading = null;
-      let userTriggeredAssessment = false;
+      const API_KEY_STORAGE = 'iot_health_api_key';
+
+      // Session-scoped state: old readings are NEVER placed in the current test cards
+      let selectedDeviceId = '';
+      let activeTestId = null;          // testId started by user in this session (waiting/measuring)
+      let currentTestReading = null;    // ONLY set when activeTestId completes
+      let testInFlight = false;
+      let lastHistoryKey = '';
+
+      function getApiKey() {
+        return sessionStorage.getItem(API_KEY_STORAGE) || '';
+      }
+
+      function buildAuthHeaders(extra = {}) {
+        const key = getApiKey();
+        return key ? { ...extra, 'x-api-key': key } : { ...extra };
+      }
+
+      function setAuthStatus(text) {
+        document.getElementById('authStatus').textContent = text;
+      }
 
       function riskBadgeClass(risk) {
         if (risk === 'LOW_CONCERN') return 'badge-ok';
@@ -115,10 +208,50 @@
           .replaceAll('>', '&gt;');
       }
 
+      function clearCurrentTestDisplay(message = 'No current test yet') {
+        currentTestReading = null;
+        document.getElementById('bpmVal').textContent = '--';
+        document.getElementById('spo2Val').textContent = '--';
+        document.getElementById('tempVal').textContent = '--';
+        document.getElementById('alertsContainer').innerHTML =
+          `<span class="badge badge-muted">${escapeHtml(message)}</span>`;
+        document.getElementById('mlResult').innerHTML =
+          `<div class="status">${escapeHtml(message)}. Old readings are shown only in Old Records below.</div>`;
+        document.getElementById('assessBtn').disabled = true;
+      }
+
+      function renderCurrentTestReading(reading) {
+        currentTestReading = reading;
+        document.getElementById('bpmVal').textContent = reading.bpm ?? '--';
+        document.getElementById('spo2Val').textContent = reading.spo2 ?? '--';
+        document.getElementById('tempVal').textContent = reading.tempC ?? '--';
+        document.getElementById('statusText').textContent =
+          `Completed test • ${reading.deviceId} • ${new Date(reading.recordedAt).toLocaleTimeString()}`;
+
+        const alertsEl = document.getElementById('alertsContainer');
+        if (!reading.fingerDetected) {
+          alertsEl.innerHTML = '<span class="badge badge-warn">Finger not detected</span>';
+        } else if (reading.alerts && reading.alerts.length > 0) {
+          alertsEl.innerHTML = reading.alerts
+            .map((a) => `<span class="badge badge-warn">${escapeHtml(a)}</span>`)
+            .join('');
+        } else {
+          alertsEl.innerHTML = '<span class="badge badge-ok">Normal Vitals</span>';
+        }
+
+        document.getElementById('assessBtn').disabled = false;
+        if (reading.mlAssessment) {
+          renderAssessment(reading.mlAssessment);
+        } else {
+          document.getElementById('mlResult').innerHTML =
+            '<div class="status">Vitals recorded. Click "Run ML Assessment on Current Test" to evaluate.</div>';
+        }
+      }
+
       function renderAssessment(assessment) {
         const el = document.getElementById('mlResult');
         if (!assessment) {
-          el.innerHTML = '<div class="status">No ML assessment available yet.</div>';
+          el.innerHTML = '<div class="status">No ML assessment available for this test.</div>';
           return;
         }
         const rel = assessment.measurement_reliability || {};
@@ -145,16 +278,225 @@
         `;
       }
 
+      function updateSensorBadge(el, label, connected) {
+        if (connected === true) {
+          el.className = 'badge badge-ok';
+          el.textContent = `${label}: Ready`;
+        } else if (connected === false) {
+          el.className = 'badge badge-warn';
+          el.textContent = `${label}: Not detected`;
+        } else {
+          el.className = 'badge badge-muted';
+          el.textContent = `${label}: --`;
+        }
+      }
+
+      function updateSensorTile(prefix, connected, activeText, inactiveText) {
+        const tile = document.getElementById(`${prefix}SensorTile`);
+        const dot = document.getElementById(`${prefix}SensorDot`);
+        const stateBadge = document.getElementById(`${prefix}SensorState`);
+        const desc = document.getElementById(`${prefix}SensorDesc`);
+
+        tile.classList.remove('is-active', 'is-inactive');
+        dot.classList.remove('dot-active', 'dot-inactive');
+
+        if (connected === true) {
+          tile.classList.add('is-active');
+          dot.classList.add('dot-active');
+          stateBadge.className = 'badge badge-ok';
+          stateBadge.textContent = 'Active';
+          desc.textContent = activeText;
+        } else if (connected === false) {
+          tile.classList.add('is-inactive');
+          dot.classList.add('dot-inactive');
+          stateBadge.className = 'badge badge-warn';
+          stateBadge.textContent = 'Inactive';
+          desc.textContent = inactiveText;
+        } else {
+          stateBadge.className = 'badge badge-muted';
+          stateBadge.textContent = 'Unknown';
+          desc.textContent = 'Waiting for sensor report from ESP32...';
+        }
+      }
+
+      function updateSensorSection(device) {
+        const section = document.getElementById('sensorStatusSection');
+        if (!device || !device.online) {
+          section.hidden = true;
+          return;
+        }
+
+        section.hidden = false;
+        const maxActive = device.max30100Connected === true;
+        const dsActive = device.ds18b20Connected === true;
+        const activeCount = (maxActive ? 1 : 0) + (dsActive ? 1 : 0);
+
+        const summaryBadge = document.getElementById('sensorSummaryBadge');
+        if (activeCount === 2) {
+          summaryBadge.className = 'badge badge-ok';
+        } else if (activeCount === 1) {
+          summaryBadge.className = 'badge badge-moderate';
+        } else {
+          summaryBadge.className = 'badge badge-warn';
+        }
+        summaryBadge.textContent = `${activeCount} / 2 Active`;
+
+        const seenText = device.lastSeenAt
+          ? `Last heartbeat: ${new Date(device.lastSeenAt).toLocaleTimeString()}`
+          : 'Live';
+        document.getElementById('sensorSectionMeta').textContent =
+          `Device: ${device.deviceId} • ${seenText}`;
+
+        updateSensorTile(
+          'max',
+          device.max30100Connected,
+          'Connected and ready to measure Heart Rate and Blood Oxygen (SpO2).',
+          'Not detected on I2C bus (GPIO 8/9). Check wiring, solder joints, and 3.3V power.'
+        );
+        updateSensorTile(
+          'ds',
+          device.ds18b20Connected,
+          'Connected and ready to measure contact temperature.',
+          'Not detected on GPIO 4. Check DATA wire, power/ground, and 4.7 kΩ pull-up resistor.'
+        );
+      }
+
+      function updateDeviceUI(device) {
+        const connBadge = document.getElementById('deviceConnBadge');
+        const maxBadge = document.getElementById('maxBadge');
+        const dsBadge = document.getElementById('dsBadge');
+        const startBtn = document.getElementById('startTestBtn');
+        const cancelBtn = document.getElementById('cancelTestBtn');
+        const statusEl = document.getElementById('testStatusText');
+        const progressWrap = document.getElementById('progressWrap');
+        const progressBar = document.getElementById('progressBar');
+
+        updateSensorSection(device);
+
+        if (!device) {
+          connBadge.className = 'badge badge-muted';
+          connBadge.textContent = 'No ESP32 connected yet';
+          updateSensorBadge(maxBadge, 'MAX30100', null);
+          updateSensorBadge(dsBadge, 'DS18B20', null);
+          startBtn.disabled = true;
+          cancelBtn.hidden = true;
+          progressWrap.hidden = true;
+          statusEl.textContent =
+            'Power on your ESP32-C3 and wait for it to connect to this server.';
+          return;
+        }
+
+        if (device.online) {
+          connBadge.className = 'badge badge-ok';
+          connBadge.textContent = `ESP32 Connected (${device.deviceId})`;
+        } else {
+          connBadge.className = 'badge badge-warn';
+          connBadge.textContent = `ESP32 Offline (${device.deviceId})`;
+        }
+        updateSensorBadge(maxBadge, 'MAX30100', device.max30100Connected);
+        updateSensorBadge(dsBadge, 'DS18B20', device.ds18b20Connected);
+
+        const busy = device.status === 'requested' || device.status === 'measuring';
+        startBtn.disabled = !device.online || busy || testInFlight;
+        cancelBtn.hidden = !(device.online && device.status === 'requested');
+
+        if (device.status === 'requested') {
+          progressWrap.hidden = false;
+          progressBar.style.width = '8%';
+          statusEl.textContent = 'Start command sent — waiting for ESP32 to begin the test...';
+          document.getElementById('statusText').textContent = 'Waiting for ESP32 to start...';
+        } else if (device.status === 'measuring') {
+          const durationSec = device.measurementDurationSec || 30;
+          const startedMs = device.startedAt ? new Date(device.startedAt).getTime() : Date.now();
+          const elapsedSec = Math.max(0, Math.floor((Date.now() - startedMs) / 1000));
+          const remainingSec = Math.max(0, durationSec - elapsedSec);
+          const pct = Math.min(100, Math.max(10, Math.round((elapsedSec / durationSec) * 100)));
+          progressWrap.hidden = false;
+          progressBar.style.width = `${pct}%`;
+          statusEl.textContent =
+            remainingSec > 0
+              ? `Measuring vitals... keep finger still (${remainingSec}s remaining)`
+              : 'Finishing measurement and uploading vitals to backend...';
+          document.getElementById('statusText').textContent = 'Test in progress...';
+        } else if (device.status === 'failed' && activeTestId && !currentTestReading) {
+          progressWrap.hidden = true;
+          statusEl.textContent = `Test failed: ${device.lastError || 'Insufficient valid samples.'} Adjust sensors and press Start Vital Test again.`;
+          document.getElementById('statusText').textContent = 'Test failed — ready to retry';
+        } else if (activeTestId && currentTestReading) {
+          progressWrap.hidden = true;
+          statusEl.textContent =
+            'Test completed! Device is back in idle mode (will not repeat). Press Start Vital Test to run another test.';
+        } else {
+          progressWrap.hidden = true;
+          statusEl.textContent = device.online
+            ? 'Device connected and idle. Place your finger on MAX30100 & hold DS18B20, then press Start Vital Test.'
+            : 'Device is offline. Power on the ESP32-C3 and check Wi-Fi before starting a test.';
+        }
+      }
+
+      async function startVitalTest() {
+        const startBtn = document.getElementById('startTestBtn');
+        testInFlight = true;
+        startBtn.disabled = true;
+        clearCurrentTestDisplay('Starting new vital test...');
+
+        try {
+          const res = await fetch('/api/device/start', {
+            method: 'POST',
+            headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ deviceId: selectedDeviceId || undefined, durationSec: 30 }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok) {
+            document.getElementById('testStatusText').textContent =
+              data.error || `Could not start vital test (HTTP ${res.status}).`;
+            clearCurrentTestDisplay('No current test yet');
+            return;
+          }
+          activeTestId = data.testId;
+          selectedDeviceId = data.deviceId;
+          updateDeviceUI(data.device);
+        } catch (err) {
+          document.getElementById('testStatusText').textContent =
+            `Error starting test: ${err?.message || 'Network failure'}`;
+          clearCurrentTestDisplay('No current test yet');
+        } finally {
+          testInFlight = false;
+        }
+      }
+
+      async function cancelVitalTest() {
+        if (!selectedDeviceId) return;
+        try {
+          const res = await fetch('/api/device/cancel', {
+            method: 'POST',
+            headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ deviceId: selectedDeviceId }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.ok) {
+            activeTestId = null;
+            clearCurrentTestDisplay('Test cancelled');
+            updateDeviceUI(data.device);
+          }
+        } catch {
+          // ignore; next poll refreshes state
+        }
+      }
+
       async function runManualAssessment() {
+        if (!currentTestReading?._id) {
+          return;
+        }
         const btn = document.getElementById('assessBtn');
         btn.disabled = true;
         btn.textContent = 'Running ML Assessment...';
-        userTriggeredAssessment = true;
         try {
           const ageRaw = document.getElementById('ageInput').value;
           const symptoms = Array.from(document.querySelectorAll('#symptomsBox input:checked')).map((i) => i.value);
           const payload = {
-            deviceId: latestReading?.deviceId,
+            readingId: currentTestReading._id,
+            deviceId: currentTestReading.deviceId,
             age: ageRaw ? Number(ageRaw) : undefined,
             is_resting: document.getElementById('restingInput').value === 'true',
             temperature_sensor_placement: document.getElementById('placementInput').value,
@@ -164,95 +506,166 @@
           };
           const res = await fetch('/api/assessment', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify(payload),
           });
-          const rawText = await res.text();
-          let data = null;
-          try {
-            data = rawText ? JSON.parse(rawText) : null;
-          } catch {
-            data = null;
-          }
+          const data = await res.json().catch(() => null);
           if (!res.ok || !data?.ok) {
             const msg =
               data?.error ||
-              (res.status === 404
-                ? 'ML endpoint (/api/assessment) not found — restart the backend server (npm start).'
+              (res.status === 401
+                ? 'Unauthorized — enter a valid API key above.'
                 : `ML assessment failed (HTTP ${res.status}).`);
             document.getElementById('mlResult').innerHTML =
               `<span class="badge badge-warn">${escapeHtml(msg)}</span>`;
             return;
           }
+          currentTestReading.mlAssessment = data.assessment;
+          currentTestReading.mlRiskLevel = data.assessment.risk_level;
           renderAssessment(data.assessment);
+          refreshHistory(true);
         } catch (err) {
           document.getElementById('mlResult').innerHTML =
             `<span class="badge badge-warn">ML assessment error: ${escapeHtml(err?.message || 'Network or server failure')}</span>`;
         } finally {
-          btn.disabled = false;
-          btn.textContent = 'Run ML Assessment on Latest Vitals';
+          btn.disabled = !currentTestReading;
+          btn.textContent = 'Run ML Assessment on Current Test';
         }
       }
 
-      document.getElementById('assessBtn').addEventListener('click', runManualAssessment);
+      async function refreshHistory(force = false) {
+        const headers = buildAuthHeaders();
+        const histRes = await fetch('/api/vitals/history?limit=15', { headers });
+        if (!histRes.ok) return;
+        const { readings } = await histRes.json();
+        const key = readings.map((r) => `${r._id}:${r.mlRiskLevel ?? ''}`).join('|');
+        if (!force && key === lastHistoryKey) return;
+        lastHistoryKey = key;
 
-      async function refresh() {
+        const tbody = document.getElementById('historyBody');
+        if (!readings.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="status">No saved records yet.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = [...readings]
+          .reverse()
+          .map(
+            (r) => `<tr>
+              <td>${new Date(r.recordedAt).toLocaleString()}</td>
+              <td>${escapeHtml(r.deviceId)}</td>
+              <td>${r.bpm ?? '--'}</td>
+              <td>${r.spo2 ?? '--'}</td>
+              <td>${r.tempC ?? '--'}</td>
+              <td>${r.mlRiskLevel ? `<span class="badge ${riskBadgeClass(r.mlRiskLevel)}">${escapeHtml(r.mlRiskLevel)}</span>` : '--'}</td>
+              <td>${r.alerts?.length ? escapeHtml(r.alerts.join(', ')) : 'OK'}</td>
+            </tr>`
+          )
+          .join('');
+      }
+
+      async function refreshDevices() {
+        const headers = buildAuthHeaders();
+        const listRes = await fetch('/api/device/list', { headers });
+        if (listRes.status === 401) {
+          setAuthStatus('Unauthorized (check key)');
+          document.getElementById('statusText').textContent = 'API key required';
+          updateDeviceUI(null);
+          return false;
+        }
+        setAuthStatus(getApiKey() ? 'Authenticated' : 'Connected (no key required)');
+
+        if (!listRes.ok) return true;
+        const { devices } = await listRes.json();
+        const select = document.getElementById('deviceSelect');
+
+        if (!devices || devices.length === 0) {
+          select.innerHTML = '<option value="">No device connected</option>';
+          selectedDeviceId = '';
+          updateDeviceUI(null);
+          return true;
+        }
+
+        if (!selectedDeviceId || !devices.some((d) => d.deviceId === selectedDeviceId)) {
+          const firstOnline = devices.find((d) => d.online) || devices[0];
+          selectedDeviceId = firstOnline.deviceId;
+        }
+
+        select.innerHTML = devices
+          .map(
+            (d) =>
+              `<option value="${escapeHtml(d.deviceId)}" ${d.deviceId === selectedDeviceId ? 'selected' : ''}>${escapeHtml(d.deviceId)} (${d.online ? 'online' : 'offline'})</option>`
+          )
+          .join('');
+
+        const query = new URLSearchParams({ deviceId: selectedDeviceId });
+        if (activeTestId) query.set('testId', activeTestId);
+
+        const statusRes = await fetch(`/api/device/status?${query.toString()}`, { headers });
+        if (!statusRes.ok) return true;
+        const { device, reading } = await statusRes.json();
+
+        // Only show vitals when OUR requested testId completes
+        if (activeTestId && reading && !currentTestReading) {
+          renderCurrentTestReading(reading);
+          refreshHistory(true);
+        } else if (
+          activeTestId &&
+          device?.status === 'failed' &&
+          device?.lastCompletedTestId === activeTestId &&
+          !currentTestReading
+        ) {
+          clearCurrentTestDisplay(
+            `Test failed: ${device.lastError || 'Insufficient valid samples'}`
+          );
+        }
+
+        updateDeviceUI(device);
+        return true;
+      }
+
+      async function refreshAll() {
         try {
-          const [latestRes, histRes] = await Promise.all([
-            fetch('/api/vitals/latest'),
-            fetch('/api/vitals/history?limit=10')
-          ]);
-
-          if (latestRes.ok) {
-            const { reading } = await latestRes.json();
-            latestReading = reading;
-            document.getElementById('bpmVal').textContent = reading.bpm ?? '--';
-            document.getElementById('spo2Val').textContent = reading.spo2 ?? '--';
-            document.getElementById('tempVal').textContent = reading.tempC ?? '--';
-            document.getElementById('statusText').textContent =
-              `Device: ${reading.deviceId} • Updated ${new Date(reading.recordedAt).toLocaleTimeString()}`;
-
-            const alertsEl = document.getElementById('alertsContainer');
-            if (!reading.fingerDetected) {
-              alertsEl.innerHTML = '<span class="badge badge-warn">Finger not detected</span>';
-            } else if (reading.alerts && reading.alerts.length > 0) {
-              alertsEl.innerHTML = reading.alerts
-                .map((a) => `<span class="badge badge-warn">${escapeHtml(a)}</span>`)
-                .join('');
-            } else {
-              alertsEl.innerHTML = '<span class="badge badge-ok">Normal Vitals</span>';
-            }
-
-            if (!userTriggeredAssessment && reading.mlAssessment) {
-              renderAssessment(reading.mlAssessment);
-            }
+          const authed = await refreshDevices();
+          if (authed) {
+            await refreshHistory(false);
           }
-
-          if (histRes.ok) {
-            const { readings } = await histRes.json();
-            const tbody = document.getElementById('historyBody');
-            tbody.innerHTML = [...readings]
-              .reverse()
-              .map(
-                (r) => `<tr>
-                  <td>${new Date(r.recordedAt).toLocaleTimeString()}</td>
-                  <td>${escapeHtml(r.deviceId)}</td>
-                  <td>${r.bpm ?? '--'}</td>
-                  <td>${r.spo2 ?? '--'}</td>
-                  <td>${r.tempC ?? '--'}</td>
-                  <td>${r.mlRiskLevel ? `<span class="badge ${riskBadgeClass(r.mlRiskLevel)}">${escapeHtml(r.mlRiskLevel)}</span>` : '--'}</td>
-                  <td>${r.alerts?.length ? escapeHtml(r.alerts.join(', ')) : 'OK'}</td>
-                </tr>`
-              )
-              .join('');
-          }
-        } catch (err) {
+        } catch {
           document.getElementById('statusText').textContent = 'Connection error';
         }
       }
 
-      refresh();
-      setInterval(refresh, 3000);
+      // Wire controls
+      const apiKeyInput = document.getElementById('apiKeyInput');
+      apiKeyInput.value = getApiKey();
+      setAuthStatus(getApiKey() ? 'Key configured' : 'Key not set');
+
+      document.getElementById('saveKeyBtn').addEventListener('click', () => {
+        const trimmed = apiKeyInput.value.trim();
+        if (trimmed) {
+          sessionStorage.setItem(API_KEY_STORAGE, trimmed);
+          setAuthStatus('Connecting...');
+        } else {
+          sessionStorage.removeItem(API_KEY_STORAGE);
+          setAuthStatus('Key cleared');
+        }
+        refreshAll();
+      });
+
+      document.getElementById('deviceSelect').addEventListener('change', (e) => {
+        selectedDeviceId = e.target.value;
+        activeTestId = null;
+        clearCurrentTestDisplay('No current test yet');
+        refreshDevices();
+      });
+
+      document.getElementById('startTestBtn').addEventListener('click', startVitalTest);
+      document.getElementById('cancelTestBtn').addEventListener('click', cancelVitalTest);
+      document.getElementById('assessBtn').addEventListener('click', runManualAssessment);
+
+      // Start empty: never display old readings in the current vitals cards
+      clearCurrentTestDisplay('No current test yet');
+      refreshAll();
+      setInterval(refreshAll, 1500);
     </script>
   </body>
 </html>

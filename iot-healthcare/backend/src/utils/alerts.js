@@ -40,9 +40,14 @@ export function parseReadingPayload(body) {
     return { error: 'At least one vital (bpm, spo2, or tempC) must be provided.' };
   }
 
+  const rawTestId = body.testId ?? body.test_id;
+  const testId =
+    typeof rawTestId === 'string' && rawTestId.trim() ? rawTestId.trim().slice(0, 80) : null;
+
   return {
     data: {
       deviceId,
+      testId,
       bpm: bpm.value,
       spo2: spo2.value,
       tempC: tempC.value,

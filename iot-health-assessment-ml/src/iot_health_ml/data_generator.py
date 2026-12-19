@@ -58,7 +58,7 @@ def _derive_concerns_and_risk(sample: dict[str, Any]) -> tuple[str, list[str]]:
 
     hr_invalid = hr is None or hr < 25 or hr > 240
     spo2_invalid = spo2 is None or spo2 < 50 or spo2 > 100
-    temp_invalid = temp is None or temp < 25 or temp > 44
+    temp_invalid = temp is None or temp < 15 or temp > 45
     unreliable_any = (
         hr_invalid
         or spo2_invalid

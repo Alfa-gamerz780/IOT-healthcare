@@ -21,6 +21,15 @@ Stack:
    ```
 4. Open the live monitor in your browser:
    - `http://localhost:5000`
+   - Enter your `DASHBOARD_API_KEY` (or `DEVICE_API_KEY` if `DASHBOARD_API_KEY` is unset) in the dashboard API Key bar.
+   - All `/api/vitals/*` and `/api/assessment/*` routes require `x-api-key` when configured; `GET /api/health` remains public for liveness checks.
+
+## On-Demand Test Workflow
+1. Start the backend (`npm start`) and open `http://localhost:5000`.
+2. Enter your API key (`DASHBOARD_API_KEY`, or `DEVICE_API_KEY` if unset) in the dashboard and click **Connect**.
+3. Power on the ESP32-C3. It connects to Wi-Fi, stays in **IDLE** mode, and polls `GET /api/device/command` every 2 seconds to report connection & sensor status.
+4. Click **Start Vital Test** on the dashboard. The ESP32 runs **one** 30-second test, uploads the vitals tagged with `testId` to `POST /api/vitals`, and returns to **IDLE** (it will **not** repeat automatically).
+5. The main vital cards, alerts, and ML assessment show **only** the newly completed test — old readings stay strictly in the **Old Records** table below.
 
 ## 2. Test the API Before Flashing ESP32-C3
 

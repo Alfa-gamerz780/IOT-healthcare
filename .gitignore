@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+dist/
+build/
+
+# Node.js
+node_modules/
+*.log
+
+# Secrets & local config
+.env
+secrets.h
+
+# OS / Editor
+.DS_Store
+Thumbs.db

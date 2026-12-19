@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "iot-health-assessment-ml"
+version = "1.0.0"
+description = "Preliminary health assessment and conversational triage ML engine for ESP32-C3 IoT healthcare monitoring"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "joblib>=1.4,<2.0",
+    "numpy>=2.0,<3.0",
+    "pandas>=2.2,<4.0",
+    "scikit-learn>=1.5,<2.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

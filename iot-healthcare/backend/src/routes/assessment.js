@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { createApiKeyMiddleware } from '../utils/auth.js';
 import { buildMLPayload } from '../utils/mlBridge.js';
 
 function normalizeBoolean(val) {
@@ -25,8 +26,14 @@ async function fetchLatestAndHistory(ReadingModel, deviceId) {
   return { latest, previousReadings };
 }
 
-export function createAssessmentRouter(ReadingModel, { mlBridge } = {}) {
+export function createAssessmentRouter(
+  ReadingModel,
+  { assessmentModel = null, readApiKey, mlBridge } = {}
+) {
   const router = Router();
+  const requireReadKey = createApiKeyMiddleware(readApiKey);
+
+  router.use(requireReadKey);
 
   router.get('/health', async (_req, res) => {
     if (!mlBridge) {
@@ -86,7 +93,25 @@ export function createAssessmentRouter(ReadingModel, { mlBridge } = {}) {
 
       let latest = null;
       let previousReadings = [];
-      if (!hasExplicitVitals || body.deviceId || body.device_id) {
+      const explicitReadingId = body.readingId ?? body.reading_id;
+      if (explicitReadingId && typeof ReadingModel.findById === 'function') {
+        const target = await ReadingModel.findById(explicitReadingId).lean();
+        if (!target) {
+          return res.status(404).json({
+            ok: false,
+            error: 'Specified readingId was not found.',
+          });
+        }
+        latest = target;
+        const recent = await ReadingModel.find({ deviceId: target.deviceId })
+          .sort({ recordedAt: -1 })
+          .limit(5)
+          .lean();
+        const targetId = String(target._id);
+        previousReadings = recent
+          .filter((r) => (r._id ? String(r._id) !== targetId : r !== target))
+          .reverse();
+      } else if (!hasExplicitVitals || body.deviceId || body.device_id) {
         const fetched = await fetchLatestAndHistory(
           ReadingModel,
           body.deviceId ?? body.device_id
@@ -108,13 +133,66 @@ export function createAssessmentRouter(ReadingModel, { mlBridge } = {}) {
       });
       const interactive = normalizeBoolean(body.interactive);
       const assessment = await mlBridge.assess(mlPayload, { interactive });
+      const now = new Date();
+      const resolvedDeviceId = latest?.deviceId ?? body.deviceId ?? body.device_id ?? null;
+
+      // Persist completed assessments back onto the source Reading document when present
+      if (
+        assessment.assessment_status === 'completed' &&
+        latest?._id &&
+        typeof ReadingModel.findByIdAndUpdate === 'function'
+      ) {
+        await ReadingModel.findByIdAndUpdate(latest._id, {
+          mlRiskLevel: assessment.risk_level ?? null,
+          mlAssessment: assessment,
+          mlAssessedAt: now,
+        });
+      }
+
+      // Always store a dedicated assessment record (covers explicit-vitals and interactive runs)
+      let savedAssessmentId = null;
+      if (assessmentModel && typeof assessmentModel.create === 'function') {
+        const saved = await assessmentModel.create({
+          deviceId: resolvedDeviceId,
+          sourceReadingId: latest?._id ?? null,
+          inputContext: mlPayload,
+          riskLevel: assessment.risk_level ?? null,
+          assessmentStatus: assessment.assessment_status ?? 'completed',
+          assessment,
+          createdAt: now,
+        });
+        savedAssessmentId = saved?._id ?? null;
+      }
 
       return res.json({
         ok: true,
-        deviceId: latest?.deviceId ?? body.deviceId ?? body.device_id ?? null,
+        deviceId: resolvedDeviceId,
         sourceReadingId: latest?._id ?? null,
+        savedAssessmentId,
         assessment,
       });
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  // Get recent persisted ML assessments
+  router.get('/history', async (req, res, next) => {
+    try {
+      if (!assessmentModel || typeof assessmentModel.find !== 'function') {
+        return res.status(503).json({ ok: false, error: 'Assessment persistence is not configured.' });
+      }
+      const filter = req.query.deviceId ? { deviceId: String(req.query.deviceId) } : {};
+      const rawLimit = Number.parseInt(req.query.limit ?? '20', 10);
+      const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 200) : 20;
+
+      const assessments = await assessmentModel
+        .find(filter)
+        .sort({ createdAt: -1 })
+        .limit(limit)
+        .lean();
+
+      return res.json({ ok: true, count: assessments.length, assessments });
     } catch (err) {
       return next(err);
     }

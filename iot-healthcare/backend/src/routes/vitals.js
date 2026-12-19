@@ -1,21 +1,18 @@
 import { Router } from 'express';
 import { evaluateVitals, parseReadingPayload } from '../utils/alerts.js';
+import { createApiKeyMiddleware } from '../utils/auth.js';
 import { buildMLPayload } from '../utils/mlBridge.js';
 
-export function createVitalsRouter(ReadingModel, { apiKey, mlBridge = null } = {}) {
+export function createVitalsRouter(
+  ReadingModel,
+  { apiKey, readApiKey = apiKey, mlBridge = null, deviceStateModel = null } = {}
+) {
   const router = Router();
-
-  function requireApiKey(req, res, next) {
-    if (!apiKey) return next();
-    const provided = req.header('x-api-key');
-    if (provided !== apiKey) {
-      return res.status(401).json({ ok: false, error: 'Invalid or missing x-api-key.' });
-    }
-    return next();
-  }
+  const requireIngestKey = createApiKeyMiddleware(apiKey);
+  const requireReadKey = createApiKeyMiddleware(readApiKey);
 
   // Ingest reading from ESP32-C3
-  router.post('/', requireApiKey, async (req, res, next) => {
+  router.post('/', requireIngestKey, async (req, res, next) => {
     try {
       const { data, error } = parseReadingPayload(req.body);
       if (error) {
@@ -45,6 +42,7 @@ export function createVitalsRouter(ReadingModel, { apiKey, mlBridge = null } = {
         }
       }
 
+      const now = new Date();
       const saved = await ReadingModel.create({
         ...data,
         alerts,
@@ -52,14 +50,44 @@ export function createVitalsRouter(ReadingModel, { apiKey, mlBridge = null } = {
           ? {
               mlRiskLevel: mlAssessment.risk_level ?? null,
               mlAssessment,
+              mlAssessedAt: now,
             }
           : {}),
-        recordedAt: new Date(),
+        recordedAt: now,
       });
+
+      if (deviceStateModel && typeof deviceStateModel.findOneAndUpdate === 'function') {
+        try {
+          const existing =
+            typeof deviceStateModel.findOne === 'function'
+              ? await deviceStateModel.findOne({ deviceId: data.deviceId }).sort({ lastSeenAt: -1 }).lean()
+              : null;
+          const completedTestId = data.testId || existing?.activeTestId || null;
+          await deviceStateModel.findOneAndUpdate(
+            { deviceId: data.deviceId },
+            {
+              $set: {
+                lastSeenAt: now,
+                status: 'completed',
+                lastCompletedTestId: completedTestId,
+                activeTestId: null,
+                lastReadingId: saved._id,
+                lastError: null,
+                completedAt: now,
+              },
+              $setOnInsert: { deviceId: data.deviceId },
+            },
+            { upsert: true, new: true, setDefaultsOnInsert: true }
+          );
+        } catch (stateErr) {
+          console.warn('[device warn] Could not update device state on ingest:', stateErr.message);
+        }
+      }
 
       return res.status(201).json({
         ok: true,
         id: saved._id,
+        testId: saved.testId ?? data.testId ?? null,
         alerts,
         mlRiskLevel: saved.mlRiskLevel ?? null,
         mlAssessment: saved.mlAssessment ?? null,
@@ -71,7 +99,7 @@ export function createVitalsRouter(ReadingModel, { apiKey, mlBridge = null } = {
   });
 
   // Get latest reading (optionally filtered by deviceId)
-  router.get('/latest', async (req, res, next) => {
+  router.get('/latest', requireReadKey, async (req, res, next) => {
     try {
       const filter = req.query.deviceId ? { deviceId: String(req.query.deviceId) } : {};
       const latest = await ReadingModel.findOne(filter).sort({ recordedAt: -1 }).lean();
@@ -85,7 +113,7 @@ export function createVitalsRouter(ReadingModel, { apiKey, mlBridge = null } = {
   });
 
   // Get recent reading history for charts/tables
-  router.get('/history', async (req, res, next) => {
+  router.get('/history', requireReadKey, async (req, res, next) => {
     try {
       const filter = req.query.deviceId ? { deviceId: String(req.query.deviceId) } : {};
       const rawLimit = Number.parseInt(req.query.limit ?? '50', 10);
@@ -103,7 +131,7 @@ export function createVitalsRouter(ReadingModel, { apiKey, mlBridge = null } = {
   });
 
   // Get recent readings that triggered alerts
-  router.get('/alerts', async (req, res, next) => {
+  router.get('/alerts', requireReadKey, async (req, res, next) => {
     try {
       const filter = {
         alerts: { $exists: true, $ne: [] },

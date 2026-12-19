@@ -1,12 +1,16 @@
 /*
- * ESP32-C3 Super Mini - IoT Healthcare Monitoring System (Phase 2 + Phase 3)
+ * ESP32-C3 Super Mini - IoT Healthcare Monitoring System (On-Demand Single Test)
  * Sensors:
  *   - MAX30100 Pulse Oximeter (I2C: SDA = GPIO 8, SCL = GPIO 9 @ 100 kHz)
  *   - DS18B20 Waterproof Temperature Sensor (1-Wire: DATA = GPIO 4)
  *
- * Cloud Upload:
- *   - Sends averaged 30-second readings via HTTP POST to Node.js Express + MongoDB
- *     during STATE_PAUSE so Wi-Fi/HTTP never interrupts pox.update() sampling.
+ * Workflow:
+ *   1. Boots, connects to Wi-Fi, initializes sensors, and enters STATE_IDLE.
+ *   2. Heartbeats & polls GET /api/device/command every 2s (reports sensor readiness).
+ *   3. When the user presses "Start Vital Test" on the website, runs ONE 30-second
+ *      measurement cycle (zero HTTP calls during sampling so pox.update() is uninterrupted).
+ *   4. Uploads averaged vitals (with testId) to POST /api/vitals (or reports failure),
+ *      then returns directly to STATE_IDLE — does NOT repeat automatically.
  *
  * Note:
  *   - Requires "MAX30100lib" by OXullo Intersecans (NOT MAX30102/MAX30105 libraries).
@@ -23,27 +27,32 @@
 #include <OneWire.h>
 #include <DallasTemperature.h>
 #include <math.h>
+#include <string.h>
+#include <stdlib.h>
 #include "secrets.h"
 
 // ============================================================================
 // Hardware Pin & Bus Configuration (ESP32-C3 GPIO Numbers)
 // ============================================================================
-constexpr uint8_t DS18B20_DATA_PIN = 4;      // GPIO 4
-constexpr uint8_t I2C_SDA_PIN      = 8;      // GPIO 8
-constexpr uint8_t I2C_SCL_PIN      = 9;      // GPIO 9
-constexpr uint32_t I2C_FREQ_HZ     = 100000; // 100 kHz
+constexpr uint8_t DS18B20_DATA_PIN  = 4;      // GPIO 4
+constexpr uint8_t I2C_SDA_PIN       = 8;      // GPIO 8
+constexpr uint8_t I2C_SCL_PIN       = 9;      // GPIO 9
+constexpr uint32_t I2C_FREQ_HZ      = 100000; // 100 kHz
 constexpr uint8_t MAX30100_I2C_ADDR = 0x57;
 
 // ============================================================================
-// Measurement & Validation Parameters
+// Measurement & Communication Parameters
 // ============================================================================
 constexpr uint32_t SERIAL_BAUD_RATE         = 115200;
 constexpr uint32_t REPORT_INTERVAL_MS       = 1000;   // 1-second reporting tick
-constexpr uint32_t MEASUREMENT_DURATION_SEC = 30;     // 30-second cycle
-constexpr uint32_t INTER_CYCLE_PAUSE_MS     = 2000;   // 2-second pause between cycles
+constexpr uint32_t DEFAULT_MEASUREMENT_SEC  = 30;     // Default 30-second cycle
+constexpr uint32_t COMMAND_POLL_INTERVAL_MS = 2000;   // Poll website command every 2s
+constexpr uint32_t SENSOR_RETRY_INTERVAL_MS = 5000;   // Retry disconnected sensors while idle
 constexpr uint32_t WIFI_CONNECT_TIMEOUT_MS  = 12000;  // Initial setup Wi-Fi wait
 constexpr uint32_t WIFI_RETRY_INTERVAL_MS   = 15000;  // Background reconnect cooldown
 constexpr uint32_t HTTP_TIMEOUT_MS          = 5000;
+constexpr uint32_t COMMAND_HTTP_TIMEOUT_MS  = 3000;
+constexpr uint8_t  MAX_UPLOAD_ATTEMPTS      = 2;
 
 // DS18B20 12-bit resolution provides 0.0625 C precision (~750 ms conversion)
 constexpr uint8_t  DS18B20_RESOLUTION_BITS  = 12;
@@ -58,7 +67,7 @@ constexpr uint8_t MAX_VALID_SPO2_PCT        = 100;
 constexpr float   MIN_VALID_TEMP_C          = 15.0f;
 constexpr float   MAX_VALID_TEMP_C          = 45.0f;
 
-// Minimum valid samples required to report an average over 30 seconds
+// Minimum valid samples required to report an average over the test cycle
 constexpr uint32_t MIN_REQUIRED_SAMPLES     = 5;
 
 // ============================================================================
@@ -70,23 +79,34 @@ DallasTemperature tempSensors(&oneWire);
 DeviceAddress ds18b20Address;
 
 // ============================================================================
-// System State & Averaging Accumulators
+// System State, Endpoints & Averaging Accumulators
 // ============================================================================
 enum SystemState {
-    STATE_MEASURING,
-    STATE_PAUSE
+    STATE_IDLE,
+    STATE_MEASURING
 };
 
-SystemState systemState = STATE_MEASURING;
+SystemState systemState = STATE_IDLE;
 
 bool max30100Connected = false;
 bool ds18b20Connected  = false;
 
+// Derived API URLs (built automatically from SERVER_URL in secrets.h)
+String serverBaseUrl;
+String commandUrl;
+String statusUrl;
+String vitalsUrl;
+
+// Active single-test session metadata
+char     activeTestId[80]   = "";
+uint32_t activeDurationSec  = DEFAULT_MEASUREMENT_SEC;
+
 // Timing variables (non-blocking)
 uint32_t lastReportMs       = 0;
-uint32_t pauseStartMs       = 0;
-uint32_t elapsedSeconds     = 0;
+uint32_t lastCommandPollMs  = 0;
+uint32_t lastSensorRetryMs  = 0;
 uint32_t lastWifiRetryMs    = 0;
+uint32_t elapsedSeconds     = 0;
 
 // DS18B20 asynchronous conversion state
 bool     tempConversionPending = false;
@@ -106,6 +126,8 @@ volatile uint32_t beatCounter = 0;
 // Function Prototypes
 // ============================================================================
 void onBeatDetected();
+void onWiFiEvent(WiFiEvent_t event, WiFiEventInfo_t info);
+void initEndpoints();
 void initI2CBus();
 void initWiFi();
 void ensureWiFiConnected();
@@ -124,10 +146,14 @@ bool isValidHeartRate(float hr);
 bool isValidSpO2(uint8_t spo2);
 bool isValidTemperature(float tempC);
 
+bool parseStartCommand(const String& json, char* outTestId, size_t outSize, uint32_t* outDurationSec);
+void pollForStartCommand();
+void postDeviceStatus(const char* state, const char* testId, const char* message);
+bool uploadCycleResults();
+
 void printCycleHeader();
 void printSecondReading(uint32_t secondIndex, bool hrOk, float hr, bool spo2Ok, uint8_t spo2);
 void printFinalResults();
-void uploadCycleResults();
 
 // ============================================================================
 // Callback & Initialization Functions
@@ -136,21 +162,67 @@ void onBeatDetected() {
     beatCounter++;
 }
 
+void initEndpoints() {
+    String url = String(SERVER_URL);
+    url.trim();
+    while (url.endsWith("/")) {
+        url.remove(url.length() - 1);
+    }
+
+    if (url.endsWith("/api/vitals")) {
+        serverBaseUrl = url.substring(0, url.length() - String("/api/vitals").length());
+    } else if (url.endsWith("/vitals")) {
+        serverBaseUrl = url.substring(0, url.length() - String("/vitals").length());
+    } else {
+        serverBaseUrl = url;
+    }
+
+    vitalsUrl  = serverBaseUrl + "/api/vitals";
+    commandUrl = serverBaseUrl + "/api/device/command";
+    statusUrl  = serverBaseUrl + "/api/device/status";
+}
+
 void initI2CBus() {
     // Lock custom pins before any library calls Wire.begin() internally
     Wire.setPins(I2C_SDA_PIN, I2C_SCL_PIN);
     Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN, I2C_FREQ_HZ);
 }
 
+const char* wifiReasonHint(uint8_t reason) {
+    switch (reason) {
+        case 201: return "NO_AP_FOUND (check SSID name & make sure hotspot is 2.4 GHz)";
+        case 202: return "AUTH_FAIL (wrong Wi-Fi password or WPA3-only security)";
+        case 203: return "ASSOC_FAIL (signal/compatibility issue)";
+        case 204: return "HANDSHAKE_TIMEOUT (wrong password or weak signal)";
+        case 205: return "CONNECTION_FAIL";
+        default:  return "check 2.4 GHz hotspot, password, and distance";
+    }
+}
+
+void onWiFiEvent(WiFiEvent_t event, WiFiEventInfo_t info) {
+    if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP) {
+        Serial.print(F("Wi-Fi CONNECTED | IP: "));
+        Serial.println(WiFi.localIP());
+    } else if (event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
+        uint8_t reason = info.wifi_sta_disconnected.reason;
+        Serial.printf("Wi-Fi disconnected (reason %u): %s\n", reason, wifiReasonHint(reason));
+    }
+}
+
 void initWiFi() {
+    WiFi.persistent(false);
+    WiFi.onEvent(onWiFiEvent);
     WiFi.mode(WIFI_STA);
+    WiFi.setSleep(false);
+    WiFi.setAutoReconnect(true);
+
+    Serial.print(F("Connecting to Wi-Fi SSID: "));
+    Serial.println(WIFI_SSID);
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
-    // If your ESP32-C3 Super Mini board struggles to associate with Wi-Fi due to
-    // antenna layout, uncommenting the line below often stabilizes connection:
-    // WiFi.setTxPower(WIFI_POWER_8_5dBm);
+    // Lower TX power improves stability on ESP32-C3 Super Mini's tiny ceramic antenna
+    WiFi.setTxPower(WIFI_POWER_8_5dBm);
 
-    Serial.print(F("Connecting to Wi-Fi"));
     uint32_t start = millis();
     while (WiFi.status() != WL_CONNECTED && (millis() - start) < WIFI_CONNECT_TIMEOUT_MS) {
         delay(250);
@@ -158,11 +230,13 @@ void initWiFi() {
     }
     Serial.println();
 
+    lastWifiRetryMs = millis();
+
     if (WiFi.status() == WL_CONNECTED) {
-        Serial.print(F("Wi-Fi CONNECTED | IP: "));
+        Serial.print(F("Wi-Fi READY | IP: "));
         Serial.println(WiFi.localIP());
     } else {
-        Serial.println(F("Wi-Fi TIMEOUT (will continue measuring and retry between cycles)"));
+        Serial.println(F("Wi-Fi TIMEOUT (will keep retrying cleanly while idle)"));
     }
 }
 
@@ -174,9 +248,12 @@ void ensureWiFiConnected() {
     uint32_t now = millis();
     if ((now - lastWifiRetryMs) >= WIFI_RETRY_INTERVAL_MS) {
         lastWifiRetryMs = now;
-        Serial.println(F("Wi-Fi disconnected; attempting reconnect..."));
-        WiFi.disconnect();
+        Serial.println(F("Wi-Fi not connected; resetting attempt cleanly..."));
+        // Stop any in-flight connect attempt first to avoid "sta is connecting, cannot set config"
+        WiFi.disconnect(false, false);
+        delay(200);
         WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+        WiFi.setTxPower(WIFI_POWER_8_5dBm);
     }
 }
 
@@ -186,19 +263,14 @@ bool isMAX30100Present() {
 }
 
 bool initMAX30100() {
-    // Verify I2C ACK first so missing hardware fails fast
     if (!isMAX30100Present()) {
         return false;
     }
 
-    // pox.begin() configures MAX30100_MODE_SPO2_HR (enables both IR and Red LEDs
-    // for simultaneous Heart Rate and SpO2 measurement).
     if (!pox.begin()) {
         return false;
     }
 
-    // Configure IR LED drive current (Red LED current is dynamically managed
-    // by PulseOximeter for SpO2). Lowering from 50mA helps avoid saturation.
     pox.setIRLedCurrent(MAX30100_LED_CURR_27_1MA);
     pox.setOnBeatDetectedCallback(onBeatDetected);
 
@@ -220,7 +292,6 @@ bool initDS18B20() {
     }
 
     tempSensors.setResolution(ds18b20Address, DS18B20_RESOLUTION_BITS);
-    // Enable non-blocking asynchronous conversions
     tempSensors.setWaitForConversion(false);
     tempConversionPending = false;
 
@@ -255,14 +326,14 @@ bool isValidTemperature(float tempC) {
 // Data Acquisition & Cycle Management
 // ============================================================================
 void resetMeasurementData() {
-    hrSum           = 0.0;
-    spo2Sum         = 0.0;
-    tempSum         = 0.0;
-    validHrCount    = 0;
-    validSpo2Count  = 0;
-    validTempCount  = 0;
-    elapsedSeconds  = 0;
-    beatCounter     = 0;
+    hrSum                 = 0.0;
+    spo2Sum               = 0.0;
+    tempSum               = 0.0;
+    validHrCount          = 0;
+    validSpo2Count        = 0;
+    validTempCount        = 0;
+    elapsedSeconds        = 0;
+    beatCounter           = 0;
     tempConversionPending = false;
 }
 
@@ -280,7 +351,6 @@ void collectTemperatureIfReady() {
         return;
     }
 
-    // Ensure full conversion window elapsed before checking bus completion
     if ((millis() - tempRequestMs) < DS18B20_CONV_WAIT_MS) {
         return;
     }
@@ -310,7 +380,6 @@ void sampleAndReportSecond(uint32_t secondIndex) {
     bool spo2Ok = false;
 
     if (max30100Connected) {
-        // Detect runtime I2C disconnection before reading cached library values
         if (!isMAX30100Present()) {
             max30100Connected = false;
         } else {
@@ -333,7 +402,6 @@ void sampleAndReportSecond(uint32_t secondIndex) {
 
     printSecondReading(secondIndex, hrOk, hr, spo2Ok, spo2);
 
-    // Trigger next non-blocking DS18B20 conversion if idle
     if (ds18b20Connected && !tempConversionPending) {
         requestTemperatureAsync();
     }
@@ -352,26 +420,22 @@ void startMeasurementCycle() {
 }
 
 // ============================================================================
-// Serial Output & Cloud Upload Functions
+// Serial Output Functions
 // ============================================================================
 void printCycleHeader() {
     Serial.println();
     Serial.println(F("===================================="));
-    Serial.println(F("       IOT HEALTH MONITORING"));
+    Serial.println(F("   IOT HEALTH TEST STARTED (REMOTE)"));
     Serial.println(F("===================================="));
-    Serial.println();
-
+    Serial.print(F("Test ID: "));
+    Serial.println(activeTestId);
     Serial.print(F("MAX30100: "));
     Serial.println(max30100Connected ? F("CONNECTED") : F("FAILED (NOT DETECTED)"));
-
     Serial.print(F("DS18B20: "));
     Serial.println(ds18b20Connected ? F("CONNECTED") : F("FAILED (NOT DETECTED)"));
-
-    Serial.print(F("Wi-Fi: "));
-    Serial.println(WiFi.status() == WL_CONNECTED ? F("CONNECTED") : F("DISCONNECTED"));
-
-    Serial.println();
-    Serial.println(F("Measurement Duration: 30 Seconds"));
+    Serial.print(F("Measurement Duration: "));
+    Serial.print(activeDurationSec);
+    Serial.println(F(" Seconds"));
     Serial.println();
 }
 
@@ -407,8 +471,6 @@ void printFinalResults() {
     Serial.println(F("===================================="));
     Serial.println(F("          FINAL RESULTS"));
     Serial.println(F("===================================="));
-    Serial.println();
-
     Serial.print(F("Average Heart Rate: "));
     if (hrReady) {
         Serial.print(hrSum / static_cast<double>(validHrCount), 1);
@@ -433,45 +495,145 @@ void printFinalResults() {
         Serial.println(F("NOT AVAILABLE"));
     }
 
-    Serial.println();
-    Serial.print(F("Valid Heart Rate Samples: "));
-    Serial.println(validHrCount);
-    Serial.print(F("Valid SpO2 Samples: "));
-    Serial.println(validSpo2Count);
-    Serial.print(F("Valid Temperature Samples: "));
+    Serial.print(F("Valid Samples (HR / SpO2 / Temp): "));
+    Serial.print(validHrCount);
+    Serial.print(F(" / "));
+    Serial.print(validSpo2Count);
+    Serial.print(F(" / "));
     Serial.println(validTempCount);
-    Serial.println();
-
-    Serial.print(F("Measurement Status: "));
-    if (hrReady && spo2Ready && tempReady) {
-        Serial.println(F("COMPLETED"));
-    } else if (!hrReady && !spo2Ready && !tempReady) {
-        Serial.println(F("FAILED - INSUFFICIENT VALID SAMPLES"));
-    } else {
-        Serial.println(F("COMPLETED WITH MISSING/INSUFFICIENT PARAMETERS"));
-    }
-
-    if (!hrReady || !spo2Ready || !tempReady) {
-        Serial.println(F("Note: Parameters with fewer than 5 valid samples are marked NOT AVAILABLE."));
-    }
-
-    Serial.println();
     Serial.println(F("===================================="));
 }
 
-void uploadCycleResults() {
+// ============================================================================
+// Backend Command & Upload Functions
+// ============================================================================
+bool parseStartCommand(const String& json, char* outTestId, size_t outSize, uint32_t* outDurationSec) {
+    if (json.indexOf("\"start\":true") < 0 && json.indexOf("\"start\": true") < 0) {
+        return false;
+    }
+
+    int idKeyIdx = json.indexOf("\"testId\"");
+    if (idKeyIdx < 0) {
+        return false;
+    }
+    int colonIdx = json.indexOf(':', idKeyIdx);
+    int firstQuote = (colonIdx >= 0) ? json.indexOf('"', colonIdx + 1) : -1;
+    int secondQuote = (firstQuote >= 0) ? json.indexOf('"', firstQuote + 1) : -1;
+    if (firstQuote < 0 || secondQuote <= firstQuote) {
+        return false;
+    }
+
+    String idVal = json.substring(firstQuote + 1, secondQuote);
+    if (idVal.length() == 0) {
+        return false;
+    }
+    strlcpy(outTestId, idVal.c_str(), outSize);
+
+    *outDurationSec = DEFAULT_MEASUREMENT_SEC;
+    int durKeyIdx = json.indexOf("\"durationSec\"");
+    if (durKeyIdx >= 0) {
+        int durColon = json.indexOf(':', durKeyIdx);
+        if (durColon >= 0) {
+            long parsed = json.substring(durColon + 1).toInt();
+            if (parsed >= 10 && parsed <= 120) {
+                *outDurationSec = static_cast<uint32_t>(parsed);
+            }
+        }
+    }
+
+    return true;
+}
+
+void postDeviceStatus(const char* state, const char* testId, const char* message) {
+    if (WiFi.status() != WL_CONNECTED) {
+        return;
+    }
+
+    char payload[320];
+    snprintf(
+        payload,
+        sizeof(payload),
+        "{\"deviceId\":\"%s\",\"state\":\"%s\",\"testId\":\"%s\",\"max30100Connected\":%s,\"ds18b20Connected\":%s,\"message\":\"%s\"}",
+        DEVICE_ID,
+        state,
+        testId ? testId : "",
+        max30100Connected ? "true" : "false",
+        ds18b20Connected ? "true" : "false",
+        message ? message : ""
+    );
+
+    HTTPClient http;
+    http.setTimeout(COMMAND_HTTP_TIMEOUT_MS);
+    if (!http.begin(statusUrl)) {
+        return;
+    }
+    http.addHeader("Content-Type", "application/json");
+    http.addHeader("x-api-key", DEVICE_API_KEY);
+    int code = http.POST(payload);
+    http.end();
+
+    Serial.printf("Device Status [%s] -> HTTP %d\n", state, code);
+}
+
+void pollForStartCommand() {
+    if (WiFi.status() != WL_CONNECTED) {
+        return;
+    }
+
+    String query = commandUrl
+        + "?deviceId=" + String(DEVICE_ID)
+        + "&state=idle"
+        + "&max30100=" + (max30100Connected ? "1" : "0")
+        + "&ds18b20=" + (ds18b20Connected ? "1" : "0");
+
+    HTTPClient http;
+    http.setTimeout(COMMAND_HTTP_TIMEOUT_MS);
+    if (!http.begin(query)) {
+        return;
+    }
+    http.addHeader("x-api-key", DEVICE_API_KEY);
+    int code = http.GET();
+    if (code != 200) {
+        Serial.printf("Command Poll -> HTTP %d\n", code);
+        http.end();
+        return;
+    }
+    String body = http.getString();
+    http.end();
+
+    char newTestId[80] = "";
+    uint32_t newDuration = DEFAULT_MEASUREMENT_SEC;
+    if (parseStartCommand(body, newTestId, sizeof(newTestId), &newDuration)) {
+        // Attempt sensor init right before starting if previously missing
+        if (!max30100Connected) {
+            max30100Connected = initMAX30100();
+        }
+        if (!ds18b20Connected) {
+            ds18b20Connected = initDS18B20();
+        }
+
+        strlcpy(activeTestId, newTestId, sizeof(activeTestId));
+        activeDurationSec = newDuration;
+
+        postDeviceStatus("measuring", activeTestId, "");
+        startMeasurementCycle();
+    }
+}
+
+bool uploadCycleResults() {
     bool hrReady   = (validHrCount   >= MIN_REQUIRED_SAMPLES);
     bool spo2Ready = (validSpo2Count >= MIN_REQUIRED_SAMPLES);
     bool tempReady = (validTempCount >= MIN_REQUIRED_SAMPLES);
 
     if (!hrReady && !spo2Ready && !tempReady) {
         Serial.println(F("Cloud Upload: SKIPPED (no parameters met minimum sample count)."));
-        return;
+        postDeviceStatus("failed", activeTestId, "Insufficient valid sensor samples (minimum 5 per vital).");
+        return false;
     }
 
     if (WiFi.status() != WL_CONNECTED) {
         Serial.println(F("Cloud Upload: SKIPPED (Wi-Fi disconnected)."));
-        return;
+        return false;
     }
 
     char bpmStr[16]  = "null";
@@ -490,33 +652,45 @@ void uploadCycleResults() {
 
     bool fingerDetected = (hrReady || spo2Ready);
 
-    char payload[256];
+    char payload[340];
     snprintf(
         payload,
         sizeof(payload),
-        "{\"deviceId\":\"%s\",\"bpm\":%s,\"spo2\":%s,\"tempC\":%s,\"fingerDetected\":%s}",
+        "{\"deviceId\":\"%s\",\"testId\":\"%s\",\"bpm\":%s,\"spo2\":%s,\"tempC\":%s,\"fingerDetected\":%s}",
         DEVICE_ID,
+        activeTestId,
         bpmStr,
         spo2Str,
         tempStr,
         fingerDetected ? "true" : "false"
     );
 
-    HTTPClient http;
-    http.setTimeout(HTTP_TIMEOUT_MS);
-    if (!http.begin(SERVER_URL)) {
-        Serial.println(F("Cloud Upload: HTTP begin failed."));
-        return;
+    for (uint8_t attempt = 1; attempt <= MAX_UPLOAD_ATTEMPTS; attempt++) {
+        HTTPClient http;
+        http.setTimeout(HTTP_TIMEOUT_MS);
+        if (!http.begin(vitalsUrl)) {
+            Serial.println(F("Cloud Upload: HTTP begin failed."));
+            return false;
+        }
+
+        http.addHeader("Content-Type", "application/json");
+        http.addHeader("x-api-key", DEVICE_API_KEY);
+
+        int statusCode = http.POST(payload);
+        String response = http.getString();
+        http.end();
+
+        Serial.printf("Cloud Upload (attempt %u): POST %s -> HTTP %d | %s\n",
+                      attempt, payload, statusCode, response.c_str());
+
+        if (statusCode >= 200 && statusCode < 300) {
+            return true;
+        }
+        delay(400);
     }
 
-    http.addHeader("Content-Type", "application/json");
-    http.addHeader("x-api-key", DEVICE_API_KEY);
-
-    int statusCode = http.POST(payload);
-    String response = http.getString();
-    http.end();
-
-    Serial.printf("Cloud Upload: POST %s -> HTTP %d | %s\n", payload, statusCode, response.c_str());
+    postDeviceStatus("failed", activeTestId, "Could not upload vitals to backend server.");
+    return false;
 }
 
 // ============================================================================
@@ -524,28 +698,64 @@ void uploadCycleResults() {
 // ============================================================================
 void setup() {
     Serial.begin(SERIAL_BAUD_RATE);
-    // Allow USB CDC on ESP32-C3 brief time to enumerate without blocking forever
     uint32_t serialWaitStart = millis();
     while (!Serial && (millis() - serialWaitStart < 1500)) {
     }
 
+    initEndpoints();
     initWiFi();
     initI2CBus();
 
-    // Initialize both sensors independently; failure of one does not halt the system
     max30100Connected = initMAX30100();
     ds18b20Connected  = initDS18B20();
 
-    startMeasurementCycle();
+    Serial.println();
+    Serial.println(F("===================================="));
+    Serial.println(F(" ESP32-C3 READY (IDLE MODE)"));
+    Serial.print(F(" Device ID: "));
+    Serial.println(DEVICE_ID);
+    Serial.print(F(" Backend:   "));
+    Serial.println(serverBaseUrl);
+    Serial.print(F(" MAX30100:  "));
+    Serial.println(max30100Connected ? F("CONNECTED") : F("NOT DETECTED"));
+    Serial.print(F(" DS18B20:   "));
+    Serial.println(ds18b20Connected ? F("CONNECTED") : F("NOT DETECTED"));
+    Serial.println(F(" Waiting for Start command from website..."));
+    Serial.println(F("===================================="));
+
+    lastCommandPollMs = millis();
+    lastSensorRetryMs = millis();
+    systemState = STATE_IDLE;
 }
 
 void loop() {
-    // Must be called as frequently as possible during both measuring and pause states
+    // Keep MAX30100 FIFO serviced continuously in both idle and measuring states
     if (max30100Connected) {
         pox.update();
     }
 
-    if (systemState == STATE_MEASURING) {
+    if (systemState == STATE_IDLE) {
+        ensureWiFiConnected();
+
+        uint32_t now = millis();
+        if ((now - lastSensorRetryMs) >= SENSOR_RETRY_INTERVAL_MS) {
+            lastSensorRetryMs = now;
+            if (max30100Connected && !isMAX30100Present()) {
+                max30100Connected = false;
+            }
+            if (!max30100Connected) {
+                max30100Connected = initMAX30100();
+            }
+            if (!ds18b20Connected) {
+                ds18b20Connected = initDS18B20();
+            }
+        }
+
+        if ((now - lastCommandPollMs) >= COMMAND_POLL_INTERVAL_MS) {
+            lastCommandPollMs = now;
+            pollForStartCommand();
+        }
+    } else if (systemState == STATE_MEASURING) {
         collectTemperatureIfReady();
 
         if ((millis() - lastReportMs) >= REPORT_INTERVAL_MS) {
@@ -554,27 +764,17 @@ void loop() {
 
             sampleAndReportSecond(elapsedSeconds);
 
-            if (elapsedSeconds >= MEASUREMENT_DURATION_SEC) {
+            if (elapsedSeconds >= activeDurationSec) {
                 collectTemperatureIfReady();
                 printFinalResults();
                 uploadCycleResults();
-                pauseStartMs = millis();
-                systemState = STATE_PAUSE;
-            }
-        }
-    } else if (systemState == STATE_PAUSE) {
-        ensureWiFiConnected();
 
-        if ((millis() - pauseStartMs) >= INTER_CYCLE_PAUSE_MS) {
-            // Attempt recovery if either sensor was disconnected earlier
-            if (!max30100Connected) {
-                max30100Connected = initMAX30100();
+                // Always return to IDLE after ONE test — never repeat automatically
+                activeTestId[0] = '\0';
+                lastCommandPollMs = millis();
+                systemState = STATE_IDLE;
+                Serial.println(F("Test finished. Returning to IDLE — waiting for next Start command from website."));
             }
-            if (!ds18b20Connected) {
-                ds18b20Connected = initDS18B20();
-            }
-
-            startMeasurementCycle();
         }
     }
 }

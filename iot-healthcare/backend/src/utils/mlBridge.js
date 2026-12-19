@@ -126,10 +126,15 @@ export function createMLBridge({
       } catch {
         return;
       }
-      const entry = pending.get(resp.id);
+      let targetId = resp.id;
+      if ((targetId === undefined || targetId === null) && pending.size > 0) {
+        // Worker processes NDJSON lines strictly FIFO; correlate id-less errors to oldest request
+        targetId = pending.keys().next().value;
+      }
+      const entry = pending.get(targetId);
       if (!entry) return;
       clearTimeout(entry.timer);
-      pending.delete(resp.id);
+      pending.delete(targetId);
       if (resp.ok) {
         entry.resolve(resp);
       } else {
