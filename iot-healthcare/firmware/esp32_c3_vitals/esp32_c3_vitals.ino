@@ -22,6 +22,7 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <MAX30100_PulseOximeter.h>
 #include <OneWire.h>
@@ -50,8 +51,8 @@ constexpr uint32_t COMMAND_POLL_INTERVAL_MS = 2000;   // Poll website command ev
 constexpr uint32_t SENSOR_RETRY_INTERVAL_MS = 5000;   // Retry disconnected sensors while idle
 constexpr uint32_t WIFI_CONNECT_TIMEOUT_MS  = 12000;  // Initial setup Wi-Fi wait
 constexpr uint32_t WIFI_RETRY_INTERVAL_MS   = 15000;  // Background reconnect cooldown
-constexpr uint32_t HTTP_TIMEOUT_MS          = 5000;
-constexpr uint32_t COMMAND_HTTP_TIMEOUT_MS  = 3000;
+constexpr uint32_t HTTP_TIMEOUT_MS          = 12000;
+constexpr uint32_t COMMAND_HTTP_TIMEOUT_MS  = 8000;
 constexpr uint8_t  MAX_UPLOAD_ATTEMPTS      = 2;
 
 // DS18B20 12-bit resolution provides 0.0625 C precision (~750 ms conversion)
@@ -721,6 +722,17 @@ bool parseStartCommand(const String& json, char* outTestId, size_t outSize, uint
     return true;
 }
 
+bool beginHttpRequest(HTTPClient& http, WiFiClientSecure& secureClient, const String& url, uint32_t timeoutMs) {
+    http.setTimeout(timeoutMs);
+    http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+    if (url.startsWith("https://")) {
+        // Allows connecting to Render HTTPS endpoints without hardcoding rotating leaf certs
+        secureClient.setInsecure();
+        return http.begin(secureClient, url);
+    }
+    return http.begin(url);
+}
+
 void postDeviceStatus(const char* state, const char* testId, const char* message) {
     if (WiFi.status() != WL_CONNECTED) {
         return;
@@ -739,9 +751,9 @@ void postDeviceStatus(const char* state, const char* testId, const char* message
         message ? message : ""
     );
 
+    WiFiClientSecure secureClient;
     HTTPClient http;
-    http.setTimeout(COMMAND_HTTP_TIMEOUT_MS);
-    if (!http.begin(statusUrl)) {
+    if (!beginHttpRequest(http, secureClient, statusUrl, COMMAND_HTTP_TIMEOUT_MS)) {
         return;
     }
     http.addHeader("Content-Type", "application/json");
@@ -763,9 +775,9 @@ void pollForStartCommand() {
         + "&max30100=" + (max30100Connected ? "1" : "0")
         + "&ds18b20=" + (ds18b20Connected ? "1" : "0");
 
+    WiFiClientSecure secureClient;
     HTTPClient http;
-    http.setTimeout(COMMAND_HTTP_TIMEOUT_MS);
-    if (!http.begin(query)) {
+    if (!beginHttpRequest(http, secureClient, query, COMMAND_HTTP_TIMEOUT_MS)) {
         return;
     }
     http.addHeader("x-api-key", DEVICE_API_KEY);
@@ -854,9 +866,9 @@ bool uploadCycleResults() {
     );
 
     for (uint8_t attempt = 1; attempt <= MAX_UPLOAD_ATTEMPTS; attempt++) {
+        WiFiClientSecure secureClient;
         HTTPClient http;
-        http.setTimeout(HTTP_TIMEOUT_MS);
-        if (!http.begin(vitalsUrl)) {
+        if (!beginHttpRequest(http, secureClient, vitalsUrl, HTTP_TIMEOUT_MS)) {
             Serial.println(F("Cloud Upload: HTTP begin failed."));
             return false;
         }

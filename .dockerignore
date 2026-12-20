@@ -1,0 +1,28 @@
+# Git
+.git
+.gitignore
+
+# Dependencies & caches
+**/node_modules
+**/__pycache__
+**/*.pyc
+**/.venv
+**/venv
+**/.pytest_cache
+
+# Secrets (never bake into image)
+**/.env
+**/secrets.h
+
+# Docs, reports & tests not needed in runtime image
+**/PROJECT_REPORT.*
+**/*.pdf
+**/*.doc
+**/*.docx
+**/README.md
+iot-healthcare/firmware
+iot-healthcare/backend/test
+iot-health-assessment-ml/tests
+iot-health-assessment-ml/scripts
+iot-health-assessment-ml/artifacts/*.joblib
+iot-health-assessment-ml/artifacts/metrics.json
