@@ -284,6 +284,62 @@ h2 {
     box-shadow: 0 0 8px rgba(239, 68, 68, 0.7);
 }
 
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.ml-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.ml-options {
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.ml-options summary {
+    cursor: pointer;
+    user-select: none;
+    padding: 4px 0;
+}
+
+.nav-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    background: rgba(56, 189, 248, 0.12);
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.nav-link:hover {
+    background: rgba(56, 189, 248, 0.22);
+}
+
+.auth-warning {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    border-color: rgba(239, 68, 68, 0.45);
+    margin-bottom: 20px;
+}
+
 table {
     width: 100%;
     border-collapse: collapse;

@@ -517,7 +517,7 @@ test('ML integration: vitals ingestion and /api/assessment endpoints run real Py
       assert.equal(healthJson.ok, true);
       assert.ok(healthJson.model);
 
-      // Ingest a reading from ESP32-C3 and verify ML triage is attached
+      // Ingest a reading from ESP32-C3 and verify ML does NOT run automatically on ingest
       const postRes = await fetch(`${baseUrl}/api/vitals`, {
         method: 'POST',
         headers: {
@@ -535,8 +535,8 @@ test('ML integration: vitals ingestion and /api/assessment endpoints run real Py
       assert.equal(postRes.status, 201);
       const postJson = await postRes.json();
       assert.equal(postJson.ok, true);
-      assert.ok(postJson.mlRiskLevel);
-      assert.equal(postJson.mlAssessment.assessment_status, 'completed');
+      assert.equal(postJson.mlRiskLevel, null);
+      assert.equal(postJson.mlAssessment, null);
 
       // Latest assessment endpoint
       const latestRes = await fetch(`${baseUrl}/api/assessment/latest?deviceId=esp32-c3-ml-test`, {

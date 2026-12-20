@@ -16,13 +16,10 @@ async function start() {
       apiKey: process.env.DEVICE_API_KEY,
       mlBridge,
     });
-    // Listen on 0.0.0.0 so the ESP32-C3 on the same Wi-Fi LAN can reach this server
+    // Listen on 0.0.0.0 so the ESP32-C3 and phone on the same Wi-Fi LAN can reach this server
+    // ML worker starts lazily only when the user explicitly runs an ML test (/api/assessment)
     const server = app.listen(PORT, '0.0.0.0', () => {
       console.log(`[server] Listening on http://0.0.0.0:${PORT}`);
-      mlBridge
-        .health()
-        .then((info) => console.log(`[ml] Model ready: ${info.model}`))
-        .catch((mlErr) => console.warn(`[ml warn] Warmup failed: ${mlErr.message}`));
     });
 
     const shutdown = async () => {

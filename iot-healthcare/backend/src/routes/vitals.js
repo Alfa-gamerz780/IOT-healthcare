@@ -1,11 +1,10 @@
 import { Router } from 'express';
 import { evaluateVitals, parseReadingPayload } from '../utils/alerts.js';
 import { createApiKeyMiddleware } from '../utils/auth.js';
-import { buildMLPayload } from '../utils/mlBridge.js';
 
 export function createVitalsRouter(
   ReadingModel,
-  { apiKey, readApiKey = apiKey, mlBridge = null, deviceStateModel = null } = {}
+  { apiKey, readApiKey = apiKey, deviceStateModel = null } = {}
 ) {
   const router = Router();
   const requireIngestKey = createApiKeyMiddleware(apiKey);
@@ -21,38 +20,11 @@ export function createVitalsRouter(
 
       const alerts = evaluateVitals(data);
 
-      let mlAssessment = null;
-      if (mlBridge) {
-        try {
-          let previousReadings = [];
-          if (typeof ReadingModel.find === 'function') {
-            const recent = await ReadingModel.find({ deviceId: data.deviceId })
-              .sort({ recordedAt: -1 })
-              .limit(4)
-              .lean();
-            previousReadings = [...recent].reverse();
-          }
-          const mlPayload = buildMLPayload({
-            reading: data,
-            previousReadings,
-          });
-          mlAssessment = await mlBridge.assess(mlPayload, { interactive: false });
-        } catch (mlErr) {
-          console.warn('[ml warn] Skipping ML assessment on ingest:', mlErr.message);
-        }
-      }
-
+      // ML runs only when explicitly triggered via /api/assessment (not automatically on ingest)
       const now = new Date();
       const saved = await ReadingModel.create({
         ...data,
         alerts,
-        ...(mlAssessment
-          ? {
-              mlRiskLevel: mlAssessment.risk_level ?? null,
-              mlAssessment,
-              mlAssessedAt: now,
-            }
-          : {}),
         recordedAt: now,
       });
 

@@ -59,13 +59,21 @@ constexpr uint8_t  DS18B20_RESOLUTION_BITS  = 12;
 constexpr uint32_t DS18B20_CONV_WAIT_MS     = 750;
 
 // Physiological / plausible validation bounds
-constexpr float   MIN_VALID_HR_BPM          = 30.0f;
-constexpr float   MAX_VALID_HR_BPM          = 220.0f;
+constexpr float   MIN_VALID_HR_BPM          = 40.0f;
+constexpr float   MAX_VALID_HR_BPM          = 190.0f;
 constexpr uint8_t MIN_VALID_SPO2_PCT        = 70;
 constexpr uint8_t MAX_VALID_SPO2_PCT        = 100;
 // Covers ambient/skin contact testing through fever while rejecting 0 C, -127 C, and 85 C reset value
 constexpr float   MIN_VALID_TEMP_C          = 15.0f;
 constexpr float   MAX_VALID_TEMP_C          = 45.0f;
+
+// MAX30100 stability & filtering settings
+constexpr uint32_t HR_WARMUP_SECONDS        = 5;     // Discard first 5s while DC filter stabilizes
+constexpr uint32_t STALE_BEAT_TIMEOUT_MS    = 4000;  // Require a real beat within last 4.0s
+constexpr uint32_t BEAT_DEBOUNCE_MS         = 330;   // Refractory window (~182 BPM max) to ignore double notches
+constexpr uint32_t MAX_IBI_MS               = 1500;  // Lowest valid IBI (~40 BPM)
+constexpr uint32_t TEMP_SAMPLE_INTERVAL_SEC = 3;     // Trigger 1-Wire every 3s so MAX30100 sampling stays smooth
+constexpr uint32_t MAX_STORED_SAMPLES       = 120;
 
 // Minimum valid samples required to report an average over the test cycle
 constexpr uint32_t MIN_REQUIRED_SAMPLES     = 5;
@@ -112,15 +120,23 @@ uint32_t elapsedSeconds     = 0;
 bool     tempConversionPending = false;
 uint32_t tempRequestMs         = 0;
 
-// Separate sums and valid sample counters per parameter
-double   hrSum           = 0.0;
-double   spo2Sum         = 0.0;
-double   tempSum         = 0.0;
-uint32_t validHrCount    = 0;
-uint32_t validSpo2Count  = 0;
-uint32_t validTempCount  = 0;
+// Stored sample buffers for outlier-resistant trimmed mean / median
+float    hrSamples[MAX_STORED_SAMPLES];
+float    fallbackHrSamples[MAX_STORED_SAMPLES];
+float    ibiSamples[MAX_STORED_SAMPLES];
+uint8_t  spo2Samples[MAX_STORED_SAMPLES];
+uint8_t  fallbackSpo2Samples[MAX_STORED_SAMPLES];
+float    tempSamples[MAX_STORED_SAMPLES];
+uint32_t validHrCount          = 0;
+uint32_t fallbackHrCount       = 0;
+uint32_t validIbiCount         = 0;
+uint32_t validSpo2Count        = 0;
+uint32_t fallbackSpo2Count     = 0;
+uint32_t validTempCount        = 0;
 
-volatile uint32_t beatCounter = 0;
+volatile uint32_t beatCounter       = 0;
+uint32_t          lastBeatMs        = 0;
+uint32_t          lastAcceptedBeatMs = 0;
 
 // ============================================================================
 // Function Prototypes
@@ -152,13 +168,29 @@ void postDeviceStatus(const char* state, const char* testId, const char* message
 bool uploadCycleResults();
 
 void printCycleHeader();
-void printSecondReading(uint32_t secondIndex, bool hrOk, float hr, bool spo2Ok, uint8_t spo2);
+void printSecondReading(uint32_t secondIndex, bool hrOk, float hr, bool spo2Ok, uint8_t spo2, const char* note);
 void printFinalResults();
+float computeTrimmedMean(const float* arr, uint32_t count);
+float computeFinalHeartRate(bool* outReady);
+float computeFinalSpO2(bool* outReady);
+float computeFinalTemp(bool* outReady);
 
 // ============================================================================
 // Callback & Initialization Functions
 // ============================================================================
 void onBeatDetected() {
+    uint32_t now = millis();
+    if (lastBeatMs != 0 && (now - lastBeatMs) < BEAT_DEBOUNCE_MS) {
+        return; // Ignore dicrotic-notch / twitch double-trigger
+    }
+    if (systemState == STATE_MEASURING && elapsedSeconds >= HR_WARMUP_SECONDS && lastAcceptedBeatMs != 0) {
+        uint32_t ibi = now - lastAcceptedBeatMs;
+        if (ibi >= BEAT_DEBOUNCE_MS && ibi <= MAX_IBI_MS && validIbiCount < MAX_STORED_SAMPLES) {
+            ibiSamples[validIbiCount++] = 60000.0f / static_cast<float>(ibi);
+        }
+    }
+    lastBeatMs = now;
+    lastAcceptedBeatMs = now;
     beatCounter++;
 }
 
@@ -271,11 +303,17 @@ bool initMAX30100() {
         return false;
     }
 
+    // 27.1mA gives reliable beat detection on most MAX30100 modules without hitting 50mA saturation.
     pox.setIRLedCurrent(MAX30100_LED_CURR_27_1MA);
     pox.setOnBeatDetectedCallback(onBeatDetected);
 
-    // MAX30100::begin() sets 400 kHz internally; restore requested 100 kHz clock.
-    Wire.setClock(I2C_FREQ_HZ);
+    // MAX30100::begin() sets 400 kHz fast-mode I2C. Keep 400 kHz when the bus ACKs cleanly
+    // so FIFO servicing is 4x faster; fall back to 100 kHz if noisy wiring fails at 400 kHz.
+    Wire.setClock(400000);
+    if (!isMAX30100Present()) {
+        Wire.setClock(I2C_FREQ_HZ);
+        Serial.println(F("MAX30100: I2C fallback to 100 kHz"));
+    }
 
     return true;
 }
@@ -326,15 +364,107 @@ bool isValidTemperature(float tempC) {
 // Data Acquisition & Cycle Management
 // ============================================================================
 void resetMeasurementData() {
-    hrSum                 = 0.0;
-    spo2Sum               = 0.0;
-    tempSum               = 0.0;
     validHrCount          = 0;
+    fallbackHrCount       = 0;
+    validIbiCount         = 0;
     validSpo2Count        = 0;
+    fallbackSpo2Count     = 0;
     validTempCount        = 0;
     elapsedSeconds        = 0;
     beatCounter           = 0;
+    lastBeatMs            = 0;
+    lastAcceptedBeatMs    = 0;
     tempConversionPending = false;
+}
+
+float computeTrimmedMean(const float* arr, uint32_t count) {
+    if (count == 0) {
+        return 0.0f;
+    }
+    float buf[MAX_STORED_SAMPLES];
+    uint32_t n = (count > MAX_STORED_SAMPLES) ? MAX_STORED_SAMPLES : count;
+    for (uint32_t i = 0; i < n; i++) {
+        buf[i] = arr[i];
+    }
+    // Insertion sort (tiny array <= 120 floats)
+    for (uint32_t i = 1; i < n; i++) {
+        float key = buf[i];
+        int32_t j = static_cast<int32_t>(i) - 1;
+        while (j >= 0 && buf[j] > key) {
+            buf[j + 1] = buf[j];
+            j--;
+        }
+        buf[j + 1] = key;
+    }
+
+    // Trim lowest 20% and highest 20% when we have enough samples to kill spikes
+    uint32_t trim = (n >= 5) ? (n / 5) : 0;
+    double sum = 0.0;
+    uint32_t kept = 0;
+    for (uint32_t i = trim; i < (n - trim); i++) {
+        sum += static_cast<double>(buf[i]);
+        kept++;
+    }
+    return (kept > 0) ? static_cast<float>(sum / static_cast<double>(kept)) : buf[n / 2];
+}
+
+float computeFinalHeartRate(bool* outReady) {
+    bool libReady      = (validHrCount >= MIN_REQUIRED_SAMPLES);
+    bool ibiReady      = (validIbiCount >= MIN_REQUIRED_SAMPLES);
+    bool fallbackReady = (fallbackHrCount >= MIN_REQUIRED_SAMPLES);
+
+    if (!libReady && !ibiReady && !fallbackReady) {
+        *outReady = false;
+        return 0.0f;
+    }
+    *outReady = true;
+    if (libReady) {
+        float libHr = computeTrimmedMean(hrSamples, validHrCount);
+        if (ibiReady) {
+            float ibiHr = computeTrimmedMean(ibiSamples, validIbiCount);
+            // If MAX30100lib disagrees wildly (> 25 BPM) with debounced IBI, prefer IBI
+            if (fabsf(libHr - ibiHr) > 25.0f) {
+                return ibiHr;
+            }
+        }
+        return libHr;
+    }
+    if (ibiReady) {
+        return computeTrimmedMean(ibiSamples, validIbiCount);
+    }
+    return computeTrimmedMean(fallbackHrSamples, fallbackHrCount);
+}
+
+float computeFinalSpO2(bool* outReady) {
+    if (validSpo2Count >= MIN_REQUIRED_SAMPLES) {
+        *outReady = true;
+        float tmp[MAX_STORED_SAMPLES];
+        uint32_t n = (validSpo2Count > MAX_STORED_SAMPLES) ? MAX_STORED_SAMPLES : validSpo2Count;
+        for (uint32_t i = 0; i < n; i++) {
+            tmp[i] = static_cast<float>(spo2Samples[i]);
+        }
+        return computeTrimmedMean(tmp, n);
+    }
+    if (fallbackSpo2Count >= MIN_REQUIRED_SAMPLES) {
+        *outReady = true;
+        float tmp[MAX_STORED_SAMPLES];
+        uint32_t n = (fallbackSpo2Count > MAX_STORED_SAMPLES) ? MAX_STORED_SAMPLES : fallbackSpo2Count;
+        for (uint32_t i = 0; i < n; i++) {
+            tmp[i] = static_cast<float>(fallbackSpo2Samples[i]);
+        }
+        return computeTrimmedMean(tmp, n);
+    }
+    *outReady = false;
+    return 0.0f;
+}
+
+float computeFinalTemp(bool* outReady) {
+    if (validTempCount < MIN_REQUIRED_SAMPLES) {
+        *outReady = false;
+        return 0.0f;
+    }
+    *outReady = true;
+    return computeTrimmedMean(tempSamples, validTempCount);
 }
 
 void requestTemperatureAsync() {
@@ -367,9 +497,8 @@ void collectTemperatureIfReady() {
     }
 
     float tempC = tempSensors.getTempC(ds18b20Address);
-    if (isValidTemperature(tempC)) {
-        tempSum += static_cast<double>(tempC);
-        validTempCount++;
+    if (isValidTemperature(tempC) && validTempCount < MAX_STORED_SAMPLES) {
+        tempSamples[validTempCount++] = tempC;
     }
 }
 
@@ -378,31 +507,55 @@ void sampleAndReportSecond(uint32_t secondIndex) {
     uint8_t spo2 = 0;
     bool hrOk = false;
     bool spo2Ok = false;
+    const char* note = "";
+    bool warmingUp = (secondIndex <= HR_WARMUP_SECONDS);
 
     if (max30100Connected) {
-        if (!isMAX30100Present()) {
-            max30100Connected = false;
-        } else {
+        uint32_t now = millis();
+        bool hasFreshBeat = (lastBeatMs != 0) && ((now - lastBeatMs) <= STALE_BEAT_TIMEOUT_MS);
+
+        if (!hasFreshBeat && secondIndex > HR_WARMUP_SECONDS && (secondIndex % 6 == 0)) {
+            // Only probe I2C presence if no beat arrived for a while (avoids bus disruption)
+            if (!isMAX30100Present()) {
+                max30100Connected = false;
+            }
+        }
+
+        if (max30100Connected) {
             hr = pox.getHeartRate();
             spo2 = pox.getSpO2();
 
-            hrOk = isValidHeartRate(hr);
-            if (hrOk) {
-                hrSum += static_cast<double>(hr);
-                validHrCount++;
-            }
+            if (warmingUp) {
+                note = " [stabilizing]";
+            } else if (!hasFreshBeat) {
+                note = " [no beat cb]";
+                // Keep valid raw values in fallback buffers so a missed callback never wipes out a real reading
+                if (isValidHeartRate(hr) && fallbackHrCount < MAX_STORED_SAMPLES) {
+                    fallbackHrSamples[fallbackHrCount++] = hr;
+                    hrOk = true;
+                }
+                if (isValidSpO2(spo2) && fallbackSpo2Count < MAX_STORED_SAMPLES) {
+                    fallbackSpo2Samples[fallbackSpo2Count++] = spo2;
+                    spo2Ok = true;
+                }
+            } else {
+                hrOk = isValidHeartRate(hr);
+                if (hrOk && validHrCount < MAX_STORED_SAMPLES) {
+                    hrSamples[validHrCount++] = hr;
+                }
 
-            spo2Ok = isValidSpO2(spo2);
-            if (spo2Ok) {
-                spo2Sum += static_cast<double>(spo2);
-                validSpo2Count++;
+                spo2Ok = isValidSpO2(spo2);
+                if (spo2Ok && validSpo2Count < MAX_STORED_SAMPLES) {
+                    spo2Samples[validSpo2Count++] = spo2;
+                }
             }
         }
     }
 
-    printSecondReading(secondIndex, hrOk, hr, spo2Ok, spo2);
+    printSecondReading(secondIndex, hrOk, hr, spo2Ok, spo2, note);
 
-    if (ds18b20Connected && !tempConversionPending) {
+    // Space out 1-Wire conversions so brief interrupt-disabled pulses don't disturb MAX30100 FIFO
+    if (ds18b20Connected && !tempConversionPending && (secondIndex % TEMP_SAMPLE_INTERVAL_SEC == 0)) {
         requestTemperatureAsync();
     }
 }
@@ -439,7 +592,7 @@ void printCycleHeader() {
     Serial.println();
 }
 
-void printSecondReading(uint32_t secondIndex, bool hrOk, float hr, bool spo2Ok, uint8_t spo2) {
+void printSecondReading(uint32_t secondIndex, bool hrOk, float hr, bool spo2Ok, uint8_t spo2, const char* note) {
     Serial.print(F("Time: "));
     Serial.print(secondIndex);
     Serial.print(F("s | HR: "));
@@ -459,48 +612,72 @@ void printSecondReading(uint32_t secondIndex, bool hrOk, float hr, bool spo2Ok, 
         Serial.print(F("NOT AVAILABLE"));
     }
 
+    if (note && note[0] != '\0') {
+        Serial.print(note);
+        Serial.print(F(" (rawHR="));
+        Serial.print(hr, 1);
+        Serial.print(F(", rawSpO2="));
+        Serial.print(spo2);
+        Serial.print(F(", beats="));
+        Serial.print(beatCounter);
+        Serial.print(F(")"));
+    }
+
     Serial.println();
 }
 
 void printFinalResults() {
-    bool hrReady   = (validHrCount   >= MIN_REQUIRED_SAMPLES);
-    bool spo2Ready = (validSpo2Count >= MIN_REQUIRED_SAMPLES);
-    bool tempReady = (validTempCount >= MIN_REQUIRED_SAMPLES);
+    bool hrReady   = false;
+    bool spo2Ready = false;
+    bool tempReady = false;
+    float finalHr   = computeFinalHeartRate(&hrReady);
+    float finalSpo2 = computeFinalSpO2(&spo2Ready);
+    float finalTemp = computeFinalTemp(&tempReady);
 
     Serial.println();
     Serial.println(F("===================================="));
-    Serial.println(F("          FINAL RESULTS"));
+    Serial.println(F("    FINAL RESULTS (TRIMMED MEAN)"));
     Serial.println(F("===================================="));
-    Serial.print(F("Average Heart Rate: "));
+    Serial.print(F("Heart Rate: "));
     if (hrReady) {
-        Serial.print(hrSum / static_cast<double>(validHrCount), 1);
+        Serial.print(finalHr, 1);
         Serial.println(F(" BPM"));
     } else {
         Serial.println(F("NOT AVAILABLE"));
     }
 
-    Serial.print(F("Average SpO2: "));
+    if (validIbiCount >= MIN_REQUIRED_SAMPLES) {
+        Serial.print(F("  (IBI cross-check HR: "));
+        Serial.print(computeTrimmedMean(ibiSamples, validIbiCount), 1);
+        Serial.println(F(" BPM)"));
+    }
+
+    Serial.print(F("SpO2: "));
     if (spo2Ready) {
-        Serial.print(spo2Sum / static_cast<double>(validSpo2Count), 1);
+        Serial.print(finalSpo2, 1);
         Serial.println(F(" %"));
     } else {
         Serial.println(F("NOT AVAILABLE"));
     }
 
-    Serial.print(F("Average Temperature: "));
+    Serial.print(F("Temperature: "));
     if (tempReady) {
-        Serial.print(tempSum / static_cast<double>(validTempCount), 2);
+        Serial.print(finalTemp, 2);
         Serial.println(F(" °C"));
     } else {
         Serial.println(F("NOT AVAILABLE"));
     }
 
-    Serial.print(F("Valid Samples (HR / SpO2 / Temp): "));
+    Serial.print(F("Valid Samples (HR / IBI / SpO2 / Temp): "));
     Serial.print(validHrCount);
+    Serial.print(F(" / "));
+    Serial.print(validIbiCount);
     Serial.print(F(" / "));
     Serial.print(validSpo2Count);
     Serial.print(F(" / "));
     Serial.println(validTempCount);
+    Serial.print(F("Total Beats Detected: "));
+    Serial.println(beatCounter);
     Serial.println(F("===================================="));
 }
 
@@ -615,15 +792,26 @@ void pollForStartCommand() {
         strlcpy(activeTestId, newTestId, sizeof(activeTestId));
         activeDurationSec = newDuration;
 
+        // Send HTTP status FIRST (blocking call), THEN freshly re-init MAX30100 so
+        // FIFO, DC filter, and beat detector start 100% clean with zero overflow!
         postDeviceStatus("measuring", activeTestId, "");
+        if (max30100Connected) {
+            max30100Connected = initMAX30100();
+            Serial.println(max30100Connected
+                ? F("MAX30100: Freshly reset & started for measurement.")
+                : F("MAX30100: Re-init FAILED before measurement."));
+        }
         startMeasurementCycle();
     }
 }
 
 bool uploadCycleResults() {
-    bool hrReady   = (validHrCount   >= MIN_REQUIRED_SAMPLES);
-    bool spo2Ready = (validSpo2Count >= MIN_REQUIRED_SAMPLES);
-    bool tempReady = (validTempCount >= MIN_REQUIRED_SAMPLES);
+    bool hrReady   = false;
+    bool spo2Ready = false;
+    bool tempReady = false;
+    float finalHr   = computeFinalHeartRate(&hrReady);
+    float finalSpo2 = computeFinalSpO2(&spo2Ready);
+    float finalTemp = computeFinalTemp(&tempReady);
 
     if (!hrReady && !spo2Ready && !tempReady) {
         Serial.println(F("Cloud Upload: SKIPPED (no parameters met minimum sample count)."));
@@ -641,13 +829,13 @@ bool uploadCycleResults() {
     char tempStr[16] = "null";
 
     if (hrReady) {
-        snprintf(bpmStr, sizeof(bpmStr), "%.1f", hrSum / static_cast<double>(validHrCount));
+        snprintf(bpmStr, sizeof(bpmStr), "%.1f", finalHr);
     }
     if (spo2Ready) {
-        snprintf(spo2Str, sizeof(spo2Str), "%.1f", spo2Sum / static_cast<double>(validSpo2Count));
+        snprintf(spo2Str, sizeof(spo2Str), "%.1f", finalSpo2);
     }
     if (tempReady) {
-        snprintf(tempStr, sizeof(tempStr), "%.2f", tempSum / static_cast<double>(validTempCount));
+        snprintf(tempStr, sizeof(tempStr), "%.2f", finalTemp);
     }
 
     bool fingerDetected = (hrReady || spo2Ready);
@@ -707,6 +895,10 @@ void setup() {
     initI2CBus();
 
     max30100Connected = initMAX30100();
+    if (max30100Connected) {
+        // Keep LEDs off & FIFO paused during IDLE HTTP polling; wakes cleanly on Start
+        pox.shutdown();
+    }
     ds18b20Connected  = initDS18B20();
 
     Serial.println();
@@ -729,23 +921,14 @@ void setup() {
 }
 
 void loop() {
-    // Keep MAX30100 FIFO serviced continuously in both idle and measuring states
-    if (max30100Connected) {
-        pox.update();
-    }
-
     if (systemState == STATE_IDLE) {
         ensureWiFiConnected();
 
         uint32_t now = millis();
         if ((now - lastSensorRetryMs) >= SENSOR_RETRY_INTERVAL_MS) {
             lastSensorRetryMs = now;
-            if (max30100Connected && !isMAX30100Present()) {
-                max30100Connected = false;
-            }
-            if (!max30100Connected) {
-                max30100Connected = initMAX30100();
-            }
+            // Lightweight I2C ACK check in IDLE (no FIFO polling / overflow during HTTP calls)
+            max30100Connected = isMAX30100Present();
             if (!ds18b20Connected) {
                 ds18b20Connected = initDS18B20();
             }
@@ -756,6 +939,11 @@ void loop() {
             pollForStartCommand();
         }
     } else if (systemState == STATE_MEASURING) {
+        // Service MAX30100 FIFO continuously with zero HTTP blocking
+        if (max30100Connected) {
+            pox.update();
+        }
+
         collectTemperatureIfReady();
 
         if ((millis() - lastReportMs) >= REPORT_INTERVAL_MS) {
@@ -768,6 +956,10 @@ void loop() {
                 collectTemperatureIfReady();
                 printFinalResults();
                 uploadCycleResults();
+
+                if (max30100Connected) {
+                    pox.shutdown();
+                }
 
                 // Always return to IDLE after ONE test — never repeat automatically
                 activeTestId[0] = '\0';

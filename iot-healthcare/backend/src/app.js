@@ -45,7 +45,6 @@ export function createApp({
     createVitalsRouter(readingModel, {
       apiKey,
       readApiKey,
-      mlBridge: activeBridge,
       deviceStateModel,
     })
   );
